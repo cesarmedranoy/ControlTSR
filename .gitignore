@@ -1,0 +1,21 @@
+# Variables de entorno (NUNCA subir claves)
+.env
+.env.local
+.env.*.local
+
+# Python (carpeta reportes)
+.venv/
+__pycache__/
+*.pyc
+reportes/reportes/
+
+# PPT generados localmente
+*.pptx
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Editores
+.vscode/
+.idea/
