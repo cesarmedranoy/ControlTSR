@@ -66,5 +66,12 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<!-- RF-04: permisos de GPS y cámara -->
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>ControlTSR usa tu ubicación para registrar la ruta del viaje en tiempo real.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>ControlTSR usa la cámara para capturar las fotos de llenado y conformidad del viaje.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>ControlTSR necesita acceso para adjuntar las fotos del viaje.</string>
 </dict>
 </plist>

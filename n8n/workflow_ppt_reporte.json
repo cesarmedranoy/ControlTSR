@@ -1,0 +1,44 @@
+{
+  "name": "ControlTSR - Reporte PPT",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "viaje-completado",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [0, 0],
+      "id": "c2000000-0000-4000-8000-000000000001",
+      "name": "Recibir viaje completado",
+      "webhookId": "viaje-completado"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/procesar-viaje",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"viaje_id\": {{ $json.body.viaje_id }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [220, 0],
+      "id": "c2000000-0000-4000-8000-000000000002",
+      "name": "Procesar fotos y PPT"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Recibir viaje completado": {
+      "main": [[{ "node": "Procesar fotos y PPT", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "id": "XWTKhoyFgWLTHtpZ",
+  "versionId": "c2000000-0000-4000-8000-000000000099",
+  "tags": []
+}

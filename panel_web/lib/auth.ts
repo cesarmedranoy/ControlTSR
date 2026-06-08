@@ -1,0 +1,70 @@
+import crypto from "crypto";
+import { SupabaseClient } from "@supabase/supabase-js";
+
+/** Genera un código OTP numérico de 6 dígitos (criptográficamente aleatorio). */
+export function generarCodigo(): string {
+  return String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
+}
+
+export const OTP_TTL_MIN = 5; // vigencia del código
+export const MAX_FALLOS = 3; // RNF-02
+export const BLOQUEO_MIN = 60; // RNF-02: bloqueo de 1 hora
+
+/**
+ * RNF-02 — ¿está bloqueado este placa+rol por exceso de intentos fallidos?
+ * 3 o más fallos en la última hora => bloqueado.
+ */
+export async function estaBloqueado(
+  db: SupabaseClient,
+  placa: string,
+  rol: string
+): Promise<boolean> {
+  const desde = new Date(Date.now() - BLOQUEO_MIN * 60_000).toISOString();
+  const { count } = await db
+    .from("intentos_otp")
+    .select("id", { count: "exact", head: true })
+    .eq("placa", placa)
+    .eq("rol", rol)
+    .eq("exitoso", false)
+    .gte("intento_at", desde);
+  return (count ?? 0) >= MAX_FALLOS;
+}
+
+/** Registra un intento de verificación (RNF-02 / auditoría). */
+export async function registrarIntento(
+  db: SupabaseClient,
+  placa: string,
+  rol: string,
+  exitoso: boolean
+): Promise<void> {
+  await db.from("intentos_otp").insert({ placa, rol, exitoso });
+}
+
+/**
+ * Envía el código por WhatsApp a través del webhook de n8n (RF-01).
+ * Si el webhook no está configurado, no hace nada (modo dev usa el echo).
+ */
+export async function enviarOtpWhatsApp(datos: {
+  telefono: string;
+  codigo: string;
+  nombre: string;
+  placa: string;
+  rol: string;
+}): Promise<void> {
+  const url = process.env.N8N_OTP_WEBHOOK_URL;
+  if (!url) return;
+  try {
+    await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...datos,
+        mensaje: `ControlTSR: tu código de verificación es ${datos.codigo}. Vence en ${OTP_TTL_MIN} minutos.`,
+      }),
+    });
+  } catch (e) {
+    // No interrumpe el flujo: el error de envío se registra pero la respuesta
+    // al cliente es genérica (RNF-05).
+    console.error("Error enviando OTP a n8n:", e);
+  }
+}

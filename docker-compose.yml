@@ -1,0 +1,41 @@
+# ControlTSR — backend orquestado con Docker (RNF-12)
+# Levanta n8n (automatización) y el servicio de reportes (Pillow + PPT) juntos.
+#
+#   docker compose up -d
+#
+# El panel web Next.js puede ejecutarse aparte (npm run dev) o añadirse aquí.
+services:
+  n8n:
+    image: n8nio/n8n
+    container_name: n8n
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_SECURE_COOKIE=false
+      - GENERIC_TIMEZONE=America/Lima
+      # Permite leer las credenciales de WhatsApp desde $env en los nodos.
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
+      # Credenciales de WhatsApp Cloud API (producción). Se definen en n8n/.env
+      - WHATSAPP_PHONE_NUMBER_ID=${WHATSAPP_PHONE_NUMBER_ID:-}
+      - WHATSAPP_TOKEN=${WHATSAPP_TOKEN:-}
+      - WHATSAPP_TEMPLATE_NAME=${WHATSAPP_TEMPLATE_NAME:-controltsr_otp}
+      - WHATSAPP_TEMPLATE_LANG=${WHATSAPP_TEMPLATE_LANG:-es}
+    env_file:
+      - ./n8n/.env
+    volumes:
+      - n8n_data:/home/node/.n8n
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  reportes:
+    build: ./reportes
+    container_name: reportes
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./reportes/.env
+    restart: unless-stopped
+
+volumes:
+  n8n_data:
