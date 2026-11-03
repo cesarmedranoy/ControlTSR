@@ -92,11 +92,14 @@ pipeline {
 
     stage('Prueba de carga (k6)') {
       steps {
-        sh '''
-          docker run --rm -u 0 --network "$RED_DOCKER" --volumes-from "$(hostname)" \
-            -e BASE_URL=http://panel:3000 grafana/k6 run \
-            --summary-export="$WORKSPACE/pruebas/k6/resumen.json" "$WORKSPACE/pruebas/k6/carga.js"
-        '''
+        // Umbral de tiempos superado → build inestable (aviso), sin cortar la auditoría.
+        catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE') {
+          sh '''
+            docker run --rm -u 0 --network "$RED_DOCKER" --volumes-from "$(hostname)" \
+              -e BASE_URL=http://panel:3000 grafana/k6 run \
+              --summary-export="$WORKSPACE/pruebas/k6/resumen.json" "$WORKSPACE/pruebas/k6/carga.js"
+          '''
+        }
       }
       post {
         always { archiveArtifacts artifacts: 'pruebas/k6/resumen.json', allowEmptyArchive: true }
