@@ -47,7 +47,7 @@ pipeline {
     }
 
     stage('Calidad de la app móvil (Flutter)') {
-      when { expression { params.FLUTTER } }
+      when { beforeAgent true; expression { params.FLUTTER } }
       agent { docker { image 'ghcr.io/cirruslabs/flutter:stable'; reuseNode true } }
       steps {
         dir('movil') {
@@ -64,7 +64,8 @@ pipeline {
           sh '''
             docker run --rm -u 0 --network "$RED_DOCKER" --volumes-from "$(hostname)" -w "$WORKSPACE" \
               -e SONAR_HOST_URL="$SONAR_HOST_URL" -e SONAR_TOKEN="$SONAR_AUTH_TOKEN" \
-              sonarsource/sonar-scanner-cli -Dsonar.projectBaseDir="$WORKSPACE"
+              sonarsource/sonar-scanner-cli -Dsonar.projectBaseDir="$WORKSPACE" \
+              -Dsonar.working.directory="$WORKSPACE/.scannerwork"
           '''
         }
       }
@@ -79,7 +80,7 @@ pipeline {
     }
 
     stage('Construir y desplegar (Docker + nginx)') {
-      when { expression { params.DESPLEGAR } }
+      when { beforeAgent true; expression { params.DESPLEGAR } }
       steps {
         withCredentials([file(credentialsId: 'controltsr-env', variable: 'ENV_LOCAL')]) {
           sh 'cp "$ENV_LOCAL" panel_web/.env.local'

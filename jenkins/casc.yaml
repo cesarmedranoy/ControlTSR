@@ -43,6 +43,10 @@ jobs:
   - script: >
       pipelineJob('ControlTSR') {
         description('Calidad, SonarQube, despliegue, k6 y auditoría de seguridad.')
+        parameters {
+          booleanParam('FLUTTER', true, 'Analizar y probar la app móvil (imagen de Flutter, ~3 GB).')
+          booleanParam('DESPLEGAR', true, 'Reconstruir y levantar panel + nginx (agente del servidor).')
+        }
         definition {
           cpsScm {
             scm {

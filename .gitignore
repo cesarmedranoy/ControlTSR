@@ -28,3 +28,6 @@ reportes/conformidades/salida/
 # Respaldos de datos de Supabase (contienen datos personales)
 respaldos/
 scripts/.demo_estado.json
+
+# Trabajo temporal de sonar-scanner
+.scannerwork/
