@@ -145,7 +145,7 @@ export default function Sidebar({
               <span className="tsr-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
               <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400" />
             </span>
-            Sincronizado en vivo
+            <span>Sincronizado en vivo</span>
           </p>
           <p className="mt-1 text-[11px] leading-relaxed text-white/45">
             Los cambios de la app se reflejan al instante.

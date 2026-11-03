@@ -16,7 +16,7 @@ export default function Gotita({
   size?: number;
   className?: string;
 }) {
-  const id = useId().replace(/:/g, "");
+  const id = useId().replaceAll(":", "");
   return (
     <svg
       viewBox="0 0 140 150"

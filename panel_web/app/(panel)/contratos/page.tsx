@@ -81,9 +81,9 @@ function ContratoCampos({ contrato }: { contrato?: Contrato }) {
           defaultChecked={contrato ? contrato.activo : true}
           className="mt-0.5 h-4 w-4 accent-[var(--color-navy)]"
         />
-        <span>
-          <span className="block text-sm font-semibold text-ink">Contrato vigente</span>
-          <span className="block text-xs text-muted">
+        <span className="text-sm font-semibold text-ink">
+          Contrato vigente
+          <span className="block text-xs font-normal text-muted">
             Solo puede haber un contrato vigente por ítem: al marcarlo, el anterior del mismo ítem
             pasa a finalizado y las cisternas empiezan un reporte PPT nuevo.
           </span>

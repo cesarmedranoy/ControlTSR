@@ -28,12 +28,12 @@ function texto(fd: FormData, campo: string) {
 }
 
 function normalizarPlaca(v: string) {
-  return v.toUpperCase().replace(/[\s-]/g, "");
+  return v.toUpperCase().replaceAll(/[\s-]/g, "");
 }
 
 /** Celular peruano de 9 dígitos → +51XXXXXXXXX; acepta también formato internacional. */
 function normalizarTelefono(v: string) {
-  const limpio = v.replace(/[\s()-]/g, "");
+  const limpio = v.replaceAll(/[\s()-]/g, "");
   if (/^9\d{8}$/.test(limpio)) return `+51${limpio}`;
   if (/^51\d{9}$/.test(limpio)) return `+${limpio}`;
   return limpio;
@@ -309,7 +309,7 @@ export async function cambiarEstadoContrato(
 function coordenada(v: string, min: number, max: number) {
   if (!v) return null;
   const n = Number(v.replace(",", "."));
-  return Number.isFinite(n) && n >= min && n <= max ? n : NaN;
+  return Number.isFinite(n) && n >= min && n <= max ? n : Number.NaN;
 }
 
 export async function guardarDestino(

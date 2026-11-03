@@ -25,7 +25,7 @@ export async function GET(req: NextRequest) {
   const item = Number(sp.get("item"));
   const dia = sp.get("dia");
   const mes = sp.get("mes");
-  const placa = (sp.get("placa") ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const placa = (sp.get("placa") ?? "").toUpperCase().replaceAll(/[^A-Z0-9]/g, "");
   const contrato = Number(sp.get("contrato"));
   const porContrato = !!placa && !!contrato;
   if (!porContrato && (!item || (!dia && !mes))) {

@@ -156,7 +156,7 @@ export default async function PlacaPage({
         {/* Viajes y evidencias */}
         <div className="space-y-4 xl:col-span-2">
           <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
-            Viajes y evidencias
+            <span>Viajes y evidencias</span>
             <span className="tnum rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-muted">
               {viajes?.length ?? 0}
             </span>

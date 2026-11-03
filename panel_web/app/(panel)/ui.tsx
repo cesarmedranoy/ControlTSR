@@ -358,8 +358,8 @@ export function Paginacion({
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line-soft bg-slate-50/60 px-5 py-3">
       <p className="text-xs text-muted">
-        Mostrando <b className="tnum font-semibold text-ink">{desde}</b>–
-        <b className="tnum font-semibold text-ink">{hasta}</b> de{" "}
+        Mostrando <b className="tnum font-semibold text-ink">{desde}</b>–<b className="tnum font-semibold text-ink">{hasta}</b>{" "}
+        de{" "}
         <b className="tnum font-semibold text-ink">{total}</b>
       </p>
       {paginas > 1 && (

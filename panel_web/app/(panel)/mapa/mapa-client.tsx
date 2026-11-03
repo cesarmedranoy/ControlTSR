@@ -81,11 +81,11 @@ export default function MapaClient() {
         <div className="pointer-events-none absolute bottom-3 left-3 z-[500] flex gap-3 rounded-lg bg-white/95 px-3 py-2 text-xs font-medium text-body shadow-pop ring-1 ring-line backdrop-blur">
           <span className="flex items-center gap-1.5">
             <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: ACCENT }} />
-            Cisterna en ruta
+            <span>Cisterna en ruta</span>
           </span>
           <span className="flex items-center gap-1.5">
             <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: BRAND }} />
-            Destino
+            <span>Destino</span>
           </span>
         </div>
         <MapContainer

@@ -16,7 +16,7 @@ function hora(iso: string | null) {
 
 function celda(v: unknown) {
   const s = v == null ? "" : String(v);
-  return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  return /[";\n\r]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 }
 
 export async function GET(req: NextRequest) {
