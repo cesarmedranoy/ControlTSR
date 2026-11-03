@@ -85,7 +85,8 @@ docker compose --profile panel up -d --build
 #   http://localhost      → panel y API de la app
 #   http://n8n.localhost  → editor de n8n
 
-# Calidad: SonarQube (:9000) y Jenkins (:8080)
+# Calidad: SonarQube (:9000) y Jenkins (:8081, usuario admin y JENKINS_ADMIN_PASSWORD del .env)
+# Requiere en .env: SONAR_TOKEN y JENKINS_ADMIN_PASSWORD (ver .env.example)
 docker compose --profile calidad up -d
 ```
 

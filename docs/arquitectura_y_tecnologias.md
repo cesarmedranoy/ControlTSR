@@ -193,8 +193,10 @@ En el panel (TypeScript), React y Next favorecen la composición de funciones y 
 
 ### 6.3 Integración continua (Jenkins) y código limpio (SonarQube)
 - `Jenkinsfile`: calidad del panel → del servicio → de la app → análisis SonarQube → *quality gate* → construcción y despliegue con Docker + nginx → prueba de carga k6 → auditoría de seguridad.
-- `sonar-project.properties` analiza TypeScript (panel), Python (reportes) y Dart (app) en un solo proyecto.
-- `docker compose --profile calidad up -d` levanta SonarQube (`:9000`) y Jenkins (`:8080`) en local.
+- `sonar-project.properties` analiza TypeScript (panel) y Python (reportes) en un solo proyecto. SonarQube Community no analiza Dart: la app se valida con `flutter analyze` y `flutter test` en el pipeline.
+- `docker compose --profile calidad up -d` levanta SonarQube (`:9000`) y Jenkins (`:8081`). Jenkins usa una imagen propia (`jenkins/Dockerfile`) y se configura solo con `jenkins/casc.yaml`: usuario, credenciales, servidor SonarQube y el job `ControlTSR`, que clona este repositorio.
+- Quality Gate «ControlTSR»: las condiciones de *Sonar way* sin la de cobertura (0 problemas nuevos, duplicación ≤ 3 %, puntos sensibles revisados, A en seguridad y fiabilidad).
+- Resultado del 3 nov 2026: Quality Gate aprobado, A en seguridad, fiabilidad y mantenibilidad, 0 bugs y 0 vulnerabilidades.
 
 ### 6.4 ¿Qué se ve desde la consola del navegador? (`scripts/auditoria_seguridad.py`)
 
