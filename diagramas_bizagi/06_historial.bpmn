@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Def_06_historial" targetNamespace="http://bizagi.com/bpmn">
+  <bpmn:process id="P_06_historial" name="Proceso de Consulta de Historial" isExecutable="false">
+    <bpmn:startEvent id="ini" name="Abrir Historial">
+      <bpmn:outgoing>f_0</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="u1" name="Elegir filtro (Hoy/Semana/Mes/Todos) [Historial]">
+      <bpmn:incoming>f_0</bpmn:incoming>
+      <bpmn:outgoing>f_1</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="s1" name="Consultar viajes filtrados (/api/viajes)">
+      <bpmn:incoming>f_1</bpmn:incoming>
+      <bpmn:outgoing>f_2</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="u2" name="Revisar lista de viajes y evidencias">
+      <bpmn:incoming>f_2</bpmn:incoming>
+      <bpmn:outgoing>f_3</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="e1" name="Fin de consulta">
+      <bpmn:incoming>f_3</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="f_0" sourceRef="ini" targetRef="u1" />
+    <bpmn:sequenceFlow id="f_1" sourceRef="u1" targetRef="s1" />
+    <bpmn:sequenceFlow id="f_2" sourceRef="s1" targetRef="u2" />
+    <bpmn:sequenceFlow id="f_3" sourceRef="u2" targetRef="e1" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Di_06_historial">
+    <bpmndi:BPMNPlane id="Pl_06_historial" bpmnElement="P_06_historial">
+      <bpmndi:BPMNShape id="ini_di" bpmnElement="ini">
+        <dc:Bounds x="58" y="268" width="44" height="44" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="u1_di" bpmnElement="u1">
+        <dc:Bounds x="230" y="252" width="160" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s1_di" bpmnElement="s1">
+        <dc:Bounds x="460" y="252" width="160" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="u2_di" bpmnElement="u2">
+        <dc:Bounds x="690" y="252" width="160" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="e1_di" bpmnElement="e1">
+        <dc:Bounds x="978" y="268" width="44" height="44" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="f_0_di" bpmnElement="f_0">
+        <di:waypoint x="102" y="290" />
+        <di:waypoint x="230" y="290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_1_di" bpmnElement="f_1">
+        <di:waypoint x="390" y="290" />
+        <di:waypoint x="460" y="290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_2_di" bpmnElement="f_2">
+        <di:waypoint x="620" y="290" />
+        <di:waypoint x="690" y="290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_3_di" bpmnElement="f_3">
+        <di:waypoint x="850" y="290" />
+        <di:waypoint x="978" y="290" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

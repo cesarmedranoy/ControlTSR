@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Def_03_en_ruta_evidencias" targetNamespace="http://bizagi.com/bpmn">
+  <bpmn:process id="P_03_en_ruta_evidencias" name="Proceso En Ruta y Captura de Evidencias" isExecutable="false">
+    <bpmn:startEvent id="ini" name="Viaje en curso">
+      <bpmn:outgoing>f_0</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="sg" name="Rastrear GPS en vivo (mapa OSM)">
+      <bpmn:incoming>f_0</bpmn:incoming>
+      <bpmn:outgoing>f_1</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="u1" name="Capturar foto de llenado * [En Ruta]">
+      <bpmn:incoming>f_1</bpmn:incoming>
+      <bpmn:outgoing>f_2</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="s1" name="Subir foto + GPS (estampar metadatos)">
+      <bpmn:incoming>f_2</bpmn:incoming>
+      <bpmn:outgoing>f_3</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="u2" name="Capturar foto de conformidad (opcional)">
+      <bpmn:incoming>f_3</bpmn:incoming>
+      <bpmn:outgoing>f_4</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="g1" name="Hay conformidad?">
+      <bpmn:incoming>f_4</bpmn:incoming>
+      <bpmn:outgoing>f_5</bpmn:outgoing>
+      <bpmn:outgoing>f_6</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="u3" name="Ingresar justificacion (motivo obligatorio)">
+      <bpmn:incoming>f_6</bpmn:incoming>
+      <bpmn:outgoing>f_7</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="s2" name="Finalizar viaje (/finalizar)">
+      <bpmn:incoming>f_5</bpmn:incoming>
+      <bpmn:incoming>f_7</bpmn:incoming>
+      <bpmn:outgoing>f_8</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="e1" name="Viaje completado">
+      <bpmn:incoming>f_8</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="f_0" sourceRef="ini" targetRef="sg" />
+    <bpmn:sequenceFlow id="f_1" sourceRef="sg" targetRef="u1" />
+    <bpmn:sequenceFlow id="f_2" sourceRef="u1" targetRef="s1" />
+    <bpmn:sequenceFlow id="f_3" sourceRef="s1" targetRef="u2" />
+    <bpmn:sequenceFlow id="f_4" sourceRef="u2" targetRef="g1" />
+    <bpmn:sequenceFlow id="f_5" name="Si" sourceRef="g1" targetRef="s2" />
+    <bpmn:sequenceFlow id="f_6" name="No" sourceRef="g1" targetRef="u3" />
+    <bpmn:sequenceFlow id="f_7" sourceRef="u3" targetRef="s2" />
+    <bpmn:sequenceFlow id="f_8" sourceRef="s2" targetRef="e1" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Di_03_en_ruta_evidencias">
+    <bpmndi:BPMNPlane id="Pl_03_en_ruta_evidencias" bpmnElement="P_03_en_ruta_evidencias">
+      <bpmndi:BPMNShape id="ini_di" bpmnElement="ini">
+        <dc:Bounds x="58" y="268" width="44" height="44" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="sg_di" bpmnElement="sg">
+        <dc:Bounds x="230" y="252" width="160" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="u1_di" bpmnElement="u1">
+        <dc:Bounds x="460" y="252" width="160" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s1_di" bpmnElement="s1">
+        <dc:Bounds x="690" y="252" width="160" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="u2_di" bpmnElement="u2">
+        <dc:Bounds x="920" y="252" width="160" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="g1_di" bpmnElement="g1">
+        <dc:Bounds x="1202" y="262" width="56" height="56" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="u3_di" bpmnElement="u3">
+        <dc:Bounds x="1150" y="102" width="160" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s2_di" bpmnElement="s2">
+        <dc:Bounds x="1380" y="252" width="160" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="e1_di" bpmnElement="e1">
+        <dc:Bounds x="1668" y="268" width="44" height="44" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="f_0_di" bpmnElement="f_0">
+        <di:waypoint x="102" y="290" />
+        <di:waypoint x="230" y="290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_1_di" bpmnElement="f_1">
+        <di:waypoint x="390" y="290" />
+        <di:waypoint x="460" y="290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_2_di" bpmnElement="f_2">
+        <di:waypoint x="620" y="290" />
+        <di:waypoint x="690" y="290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_3_di" bpmnElement="f_3">
+        <di:waypoint x="850" y="290" />
+        <di:waypoint x="920" y="290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_4_di" bpmnElement="f_4">
+        <di:waypoint x="1080" y="290" />
+        <di:waypoint x="1202" y="290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_5_di" bpmnElement="f_5">
+        <di:waypoint x="1258" y="290" />
+        <di:waypoint x="1380" y="290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_6_di" bpmnElement="f_6">
+        <di:waypoint x="1230" y="262" />
+        <di:waypoint x="1230" y="178" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_7_di" bpmnElement="f_7">
+        <di:waypoint x="1310" y="140" />
+        <di:waypoint x="1345" y="140" />
+        <di:waypoint x="1345" y="290" />
+        <di:waypoint x="1380" y="290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_8_di" bpmnElement="f_8">
+        <di:waypoint x="1540" y="290" />
+        <di:waypoint x="1668" y="290" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

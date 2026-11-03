@@ -1,7 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
-import { estaBloqueado, registrarIntento, MAX_FALLOS } from "@/lib/auth";
+import {
+  estaBloqueado,
+  registrarIntento,
+  haySesionActiva,
+  MENSAJE_SESION_ABIERTA,
+  MAX_FALLOS,
+} from "@/lib/auth";
 import { firmarJwt } from "@/lib/jwt";
+import { aFecha } from "@/lib/fechas";
 
 /**
  * RF-01 — Verificar código OTP e iniciar sesión.
@@ -12,7 +19,8 @@ import { firmarJwt } from "@/lib/jwt";
  * Reglas:
  *  - RNF-01: el código es de un solo uso (se borra al usarse o al fallar 3 veces).
  *  - RNF-02: 3 fallos en 1 hora => bloqueado.
- *  - RNF-03: una sola sesión activa por placa+rol (se borran las anteriores).
+ *  - RNF-03 / HU-01: una sola sesión por placa+rol; si hay una vigente se
+ *    rechaza el ingreso (se borran solo las ya expiradas).
  *  - Emite un JWT firmado y lo registra en sesiones_activas.
  */
 export async function POST(req: NextRequest) {
@@ -48,6 +56,11 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  // HU-01 — no se abre una segunda sesión mientras la anterior siga vigente.
+  if (await haySesionActiva(db, placa, rol)) {
+    return NextResponse.json({ error: MENSAJE_SESION_ABIERTA }, { status: 409 });
+  }
+
   // Buscamos el OTP activo.
   const { data: otp } = await db
     .from("otp_activos")
@@ -65,7 +78,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  if (new Date(otp.expira_at).getTime() < Date.now()) {
+  if (aFecha(otp.expira_at).getTime() < Date.now()) {
     await db.from("otp_activos").delete().eq("placa", placa).eq("rol", rol);
     await registrarIntento(db, placa, rol, false);
     return NextResponse.json(

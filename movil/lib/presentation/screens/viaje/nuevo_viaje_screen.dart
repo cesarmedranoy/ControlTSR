@@ -19,10 +19,41 @@ class _NuevoViajeScreenState extends State<NuevoViajeScreen> {
   bool _destinoAbierto = false;
   String _busqueda = '';
 
+  /// HU-05: la hora se llena sola; el ayudante puede corregirla (no a futuro).
+  TimeOfDay? _horaEditada;
+
+  Future<void> _elegirHora() async {
+    final ahora = TimeOfDay.now();
+    final elegida = await showTimePicker(
+      context: context,
+      initialTime: _horaEditada ?? ahora,
+      helpText: 'Hora de inicio del viaje',
+    );
+    if (elegida == null || !mounted) return;
+    final minutos = elegida.hour * 60 + elegida.minute;
+    if (minutos > ahora.hour * 60 + ahora.minute) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(
+            backgroundColor: AppColors.error,
+            content: Text('La hora de inicio no puede ser posterior a la actual.')));
+      return;
+    }
+    setState(() => _horaEditada = elegida);
+  }
+
+  DateTime? _inicioSeleccionado() {
+    final h = _horaEditada;
+    if (h == null) return null;
+    final hoy = DateTime.now();
+    return DateTime(hoy.year, hoy.month, hoy.day, h.hour, h.minute);
+  }
+
   @override
   Widget build(BuildContext context) {
     final pal = context.pal;
-    final hora = TimeOfDay.fromDateTime(DateTime.now()).format(context);
+    final hora =
+        (_horaEditada ?? TimeOfDay.fromDateTime(DateTime.now())).format(context);
 
     return Scaffold(
       backgroundColor: pal.bg,
@@ -83,10 +114,15 @@ class _NuevoViajeScreenState extends State<NuevoViajeScreen> {
                               icon: Icons.calendar_today_outlined)),
                       const SizedBox(width: 12),
                       Expanded(
-                          child: _Campo(
-                              titulo: 'Hora Inicio',
-                              valor: hora,
-                              icon: Icons.schedule)),
+                          child: GestureDetector(
+                              onTap: registrando ? null : _elegirHora,
+                              child: _Campo(
+                                  titulo: 'Hora Inicio',
+                                  valor: hora,
+                                  icon: Icons.edit_calendar_outlined,
+                                  ayuda: _horaEditada == null
+                                      ? 'Toca para corregir'
+                                      : 'Corregida a mano'))),
                     ]),
                     const SizedBox(height: 12),
                     _Campo(
@@ -155,7 +191,9 @@ class _NuevoViajeScreenState extends State<NuevoViajeScreen> {
                           ? null
                           : () => context
                               .read<NuevoViajeBloc>()
-                              .add(NuevoViajeRegistrar(origen: state.origen)),
+                              .add(NuevoViajeRegistrar(
+                                  origen: state.origen,
+                                  inicio: _inicioSeleccionado())),
                     ),
                   ],
                 ),

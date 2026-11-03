@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -8,7 +10,7 @@ import '../../../blocs/auth/auth_bloc.dart';
 import '../../../blocs/auth/auth_event.dart';
 import '../../../blocs/auth/auth_state.dart';
 
-/// RF-01 — Paso 2: ingresar el código OTP recibido por WhatsApp.
+/// RF-01 / HU-02 — Paso 2: ingresar el código de 6 dígitos recibido por WhatsApp.
 class OtpScreen extends StatefulWidget {
   const OtpScreen({super.key});
   @override
@@ -16,23 +18,54 @@ class OtpScreen extends StatefulWidget {
 }
 
 class _OtpScreenState extends State<OtpScreen> {
+  static const _largo = 6;
+  static const _esperaReenvio = 60;
+
   final _codigoCtrl = TextEditingController();
+  final _foco = FocusNode();
+  Timer? _timer;
+  int _segundos = _esperaReenvio;
+
+  @override
+  void initState() {
+    super.initState();
+    _iniciarEspera();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _foco.requestFocus());
+  }
 
   @override
   void dispose() {
+    _timer?.cancel();
     _codigoCtrl.dispose();
+    _foco.dispose();
     super.dispose();
+  }
+
+  void _iniciarEspera() {
+    _timer?.cancel();
+    setState(() => _segundos = _esperaReenvio);
+    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) return t.cancel();
+      if (_segundos <= 1) t.cancel();
+      setState(() => _segundos = _segundos > 0 ? _segundos - 1 : 0);
+    });
   }
 
   void _verificar() {
     final codigo = _codigoCtrl.text.trim();
-    if (codigo.length != 6) {
+    if (codigo.length != _largo) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('El código tiene 6 dígitos.')),
       );
       return;
     }
     context.read<AuthBloc>().add(AuthVerificarOtp(codigo));
+  }
+
+  void _reenviar() {
+    _codigoCtrl.clear();
+    context.read<AuthBloc>().add(const AuthReenviarOtp());
+    _iniciarEspera();
   }
 
   @override
@@ -51,13 +84,24 @@ class _OtpScreenState extends State<OtpScreen> {
       ),
       body: SafeArea(
         child: BlocConsumer<AuthBloc, AuthState>(
-          listenWhen: (a, b) => a.error != b.error && b.error != null,
-          listener: (c, s) => ScaffoldMessenger.of(c)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(
-              content: Text(s.error!),
-              backgroundColor: AppColors.error,
-            )),
+          listenWhen: (a, b) =>
+              (a.error != b.error && b.error != null) || a.reenvios != b.reenvios,
+          listener: (c, s) {
+            final messenger = ScaffoldMessenger.of(c)..hideCurrentSnackBar();
+            if (s.error != null) {
+              _codigoCtrl.clear();
+              setState(() {});
+              messenger.showSnackBar(SnackBar(
+                content: Text(s.error!),
+                backgroundColor: AppColors.error,
+              ));
+            } else {
+              messenger.showSnackBar(const SnackBar(
+                content: Text('Te enviamos un código nuevo.'),
+                backgroundColor: AppColors.success,
+              ));
+            }
+          },
           builder: (context, state) {
             return SingleChildScrollView(
               padding: const EdgeInsets.all(24),
@@ -78,41 +122,24 @@ class _OtpScreenState extends State<OtpScreen> {
                   const SizedBox(height: 8),
                   Text(
                     'Enviamos un código a tu WhatsApp para la placa '
-                    '${state.placa ?? ''} (${state.rol ?? ''}).',
+                    '${state.placa ?? ''} (${state.rol ?? ''}). Vence en 5 minutos.',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: pal.textSec, fontSize: 15),
                   ),
                   const SizedBox(height: 32),
-                  TextField(
+                  _CasillasCodigo(
                     controller: _codigoCtrl,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(6),
-                    ],
-                    style: const TextStyle(
-                        fontSize: 32,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 12),
-                    textAlign: TextAlign.center,
-                    decoration: InputDecoration(
-                      hintText: '••••••',
-                      filled: true,
-                      fillColor: pal.card,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide(color: pal.border),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide(color: pal.border),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(vertical: 18),
-                    ),
+                    foco: _foco,
+                    largo: _largo,
+                    habilitado: !state.cargando,
+                    onCambio: (v) {
+                      setState(() {});
+                      if (v.length == _largo) _verificar();
+                    },
                   ),
                   // Pista de desarrollo: muestra el código cuando el backend lo expone.
                   if (state.devCodigo != null) ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 16),
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
@@ -141,6 +168,13 @@ class _OtpScreenState extends State<OtpScreen> {
                         : const Text('Ingresar'),
                   ),
                   const SizedBox(height: 12),
+                  TextButton.icon(
+                    onPressed: _segundos > 0 || state.cargando ? null : _reenviar,
+                    icon: const Icon(Icons.refresh, size: 18),
+                    label: Text(_segundos > 0
+                        ? 'Reenviar código en $_segundos s'
+                        : 'Reenviar código'),
+                  ),
                   TextButton(
                     onPressed: () =>
                         context.read<AuthBloc>().add(const AuthVolverAInicio()),
@@ -151,6 +185,83 @@ class _OtpScreenState extends State<OtpScreen> {
             );
           },
         ),
+      ),
+    );
+  }
+}
+
+/// Seis casillas visibles sobre un único campo invisible: permite pegar el
+/// código completo y borrar con el teclado sin manejar seis focos.
+class _CasillasCodigo extends StatelessWidget {
+  final TextEditingController controller;
+  final FocusNode foco;
+  final int largo;
+  final bool habilitado;
+  final ValueChanged<String> onCambio;
+
+  const _CasillasCodigo({
+    required this.controller,
+    required this.foco,
+    required this.largo,
+    required this.habilitado,
+    required this.onCambio,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = context.pal;
+    final texto = controller.text;
+    return GestureDetector(
+      onTap: () => foco.requestFocus(),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: List.generate(largo, (i) {
+              final lleno = i < texto.length;
+              final actual = i == texto.length && foco.hasFocus;
+              return Container(
+                width: 48,
+                height: 58,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: pal.card,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: actual || lleno ? pal.brand : pal.border,
+                    width: actual ? 2 : 1.2,
+                  ),
+                ),
+                child: Text(
+                  lleno ? texto[i] : '',
+                  style: TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                    color: pal.text,
+                  ),
+                ),
+              );
+            }),
+          ),
+          Opacity(
+            opacity: 0,
+            child: TextField(
+              controller: controller,
+              focusNode: foco,
+              enabled: habilitado,
+              autofocus: true,
+              keyboardType: TextInputType.number,
+              autofillHints: const [AutofillHints.oneTimeCode],
+              showCursor: false,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(largo),
+              ],
+              onChanged: onCambio,
+            ),
+          ),
+        ],
       ),
     );
   }

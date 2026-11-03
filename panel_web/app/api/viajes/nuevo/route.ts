@@ -18,7 +18,7 @@ function hoyLima(): string {
 }
 
 export async function GET(req: NextRequest) {
-  const sesion = getSesion(req);
+  const sesion = await getSesion(req);
   if (!sesion) return noAutorizado();
 
   const db = supabaseAdmin();

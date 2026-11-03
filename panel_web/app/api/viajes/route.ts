@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { getSesion, noAutorizado } from "@/lib/sesion";
+import { LIMITE_DIARIO } from "@/lib/viajes";
 
-const LIMITE_DIARIO = 10; // RF-09
 const ORIGEN_POR_DEFECTO = "Planta SEDAPAL La Atarjea";
 
 function hoyLima(): string {
@@ -22,7 +22,7 @@ function restarDias(fecha: string, dias: number): string {
 // GET /api/viajes?filtro=hoy|semana|mes|todos
 // ---------------------------------------------------------------------------
 export async function GET(req: NextRequest) {
-  const sesion = getSesion(req);
+  const sesion = await getSesion(req);
   if (!sesion) return noAutorizado();
 
   const db = supabaseAdmin();
@@ -68,13 +68,18 @@ export async function GET(req: NextRequest) {
 
 // ---------------------------------------------------------------------------
 // RF-03 — Registrar un nuevo viaje (correlativo diario) + RF-09 (límite 10/día).
-// POST /api/viajes  body: { destino_id, origen?, observaciones? }
+// POST /api/viajes  body: { destino_id, origen?, observaciones?, inicio_at? }
 // ---------------------------------------------------------------------------
 export async function POST(req: NextRequest) {
-  const sesion = getSesion(req);
+  const sesion = await getSesion(req);
   if (!sesion) return noAutorizado();
 
-  let body: { destino_id?: number; origen?: string; observaciones?: string };
+  let body: {
+    destino_id?: number;
+    origen?: string;
+    observaciones?: string;
+    inicio_at?: string;
+  };
   try {
     body = await req.json();
   } catch {
@@ -89,6 +94,23 @@ export async function POST(req: NextRequest) {
   const db = supabaseAdmin();
   const { placa, rol } = sesion;
   const hoy = hoyLima();
+
+  // HU-05 — la hora de inicio se llena sola, pero el ayudante puede corregirla:
+  // debe ser de hoy (hora de Lima) y no estar en el futuro.
+  let inicioAt = new Date();
+  if (body.inicio_at) {
+    const editada = new Date(body.inicio_at);
+    const diaEditado = Number.isNaN(editada.getTime())
+      ? ""
+      : editada.toLocaleDateString("en-CA", { timeZone: "America/Lima" });
+    if (diaEditado !== hoy || editada.getTime() > Date.now() + 60_000) {
+      return NextResponse.json(
+        { error: "La hora de inicio debe ser de hoy y no puede ser posterior a la hora actual." },
+        { status: 400 }
+      );
+    }
+    inicioAt = editada;
+  }
 
   // Cisterna del usuario (ítem + estado actual).
   const { data: cisterna } = await db
@@ -140,10 +162,10 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // RF-09 — límite de 10 viajes por día. El backend rechaza el viaje 11.
+  // RF-09 — límite de 10 viajes por día (excluye cancelados).
   const { data: viajesHoy } = await db
     .from("viajes")
-    .select("numero_viaje")
+    .select("id")
     .eq("placa", placa)
     .eq("fecha", hoy)
     .neq("estado", "cancelado");
@@ -159,8 +181,14 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // Correlativo diario: el mayor número de hoy + 1.
-  const maxNumero = (viajesHoy ?? []).reduce(
+  // Correlativo diario: incluye cancelados para no repetir números.
+  const { data: todosHoy } = await db
+    .from("viajes")
+    .select("numero_viaje")
+    .eq("placa", placa)
+    .eq("fecha", hoy);
+
+  const maxNumero = (todosHoy ?? []).reduce(
     (m, v) => Math.max(m, v.numero_viaje ?? 0),
     0
   );
@@ -188,7 +216,7 @@ export async function POST(req: NextRequest) {
       fecha: hoy,
       destino_id: destinoId,
       origen,
-      inicio_at: new Date().toISOString(),
+      inicio_at: inicioAt.toISOString(),
       estado: "en_curso",
       estado_cisterna: cisterna.estado,
       // Las fotos se capturan en ruta (RF-04); placeholder vacío hasta entonces

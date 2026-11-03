@@ -27,9 +27,11 @@ class ViajeRepository {
     String token, {
     required int destinoId,
     String? origen,
+    DateTime? inicio,
   }) async {
     final body = <String, dynamic>{'destino_id': destinoId};
     if (origen != null && origen.isNotEmpty) body['origen'] = origen;
+    if (inicio != null) body['inicio_at'] = inicio.toUtc().toIso8601String();
     return _api.postJson('/api/viajes', body, token: token);
   }
 
@@ -67,7 +69,7 @@ class ViajeRepository {
       {
         'tipo': tipo,
         'imagen_base64': imagenBase64,
-        if (gps != null) 'gps': gps,
+        'gps': ?gps,
       },
       token: token,
     );

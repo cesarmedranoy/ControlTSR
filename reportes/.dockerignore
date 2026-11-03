@@ -1,0 +1,6 @@
+.env
+__pycache__/
+**/__pycache__/
+conformidades/salida/
+datos_conformidades/
+cache_estampadas/

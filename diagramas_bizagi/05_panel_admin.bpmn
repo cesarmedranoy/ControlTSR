@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Def_05_panel_admin" targetNamespace="http://bizagi.com/bpmn">
+  <bpmn:process id="P_05_panel_admin" name="Proceso de Monitoreo del Panel Administrativo" isExecutable="false">
+    <bpmn:startEvent id="ini" name="Jefa de Oficina">
+      <bpmn:outgoing>f_0</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="u1" name="Iniciar sesion admin [Login Panel]">
+      <bpmn:incoming>f_0</bpmn:incoming>
+      <bpmn:outgoing>f_1</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="g1" name="Que desea consultar?">
+      <bpmn:incoming>f_1</bpmn:incoming>
+      <bpmn:outgoing>f_2</bpmn:outgoing>
+      <bpmn:outgoing>f_3</bpmn:outgoing>
+      <bpmn:outgoing>f_4</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="t1" name="Ver mapa en vivo [Mapa]">
+      <bpmn:incoming>f_2</bpmn:incoming>
+      <bpmn:outgoing>f_5</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="t2" name="Ver viajes y evidencias [Viajes / Placa]">
+      <bpmn:incoming>f_3</bpmn:incoming>
+      <bpmn:outgoing>f_6</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="t3" name="Descargar PPT del item [Placa]">
+      <bpmn:incoming>f_4</bpmn:incoming>
+      <bpmn:outgoing>f_7</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="e1" name="Supervision realizada">
+      <bpmn:incoming>f_5</bpmn:incoming>
+      <bpmn:incoming>f_6</bpmn:incoming>
+      <bpmn:incoming>f_7</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="f_0" sourceRef="ini" targetRef="u1" />
+    <bpmn:sequenceFlow id="f_1" sourceRef="u1" targetRef="g1" />
+    <bpmn:sequenceFlow id="f_2" name="Mapa" sourceRef="g1" targetRef="t1" />
+    <bpmn:sequenceFlow id="f_3" name="Viajes" sourceRef="g1" targetRef="t2" />
+    <bpmn:sequenceFlow id="f_4" name="Reporte" sourceRef="g1" targetRef="t3" />
+    <bpmn:sequenceFlow id="f_5" sourceRef="t1" targetRef="e1" />
+    <bpmn:sequenceFlow id="f_6" sourceRef="t2" targetRef="e1" />
+    <bpmn:sequenceFlow id="f_7" sourceRef="t3" targetRef="e1" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Di_05_panel_admin">
+    <bpmndi:BPMNPlane id="Pl_05_panel_admin" bpmnElement="P_05_panel_admin">
+      <bpmndi:BPMNShape id="ini_di" bpmnElement="ini">
+        <dc:Bounds x="58" y="268" width="44" height="44" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="u1_di" bpmnElement="u1">
+        <dc:Bounds x="230" y="252" width="160" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="g1_di" bpmnElement="g1">
+        <dc:Bounds x="512" y="262" width="56" height="56" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t1_di" bpmnElement="t1">
+        <dc:Bounds x="690" y="102" width="160" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t2_di" bpmnElement="t2">
+        <dc:Bounds x="690" y="252" width="160" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t3_di" bpmnElement="t3">
+        <dc:Bounds x="690" y="402" width="160" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="e1_di" bpmnElement="e1">
+        <dc:Bounds x="978" y="268" width="44" height="44" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="f_0_di" bpmnElement="f_0">
+        <di:waypoint x="102" y="290" />
+        <di:waypoint x="230" y="290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_1_di" bpmnElement="f_1">
+        <di:waypoint x="390" y="290" />
+        <di:waypoint x="512" y="290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_2_di" bpmnElement="f_2">
+        <di:waypoint x="568" y="290" />
+        <di:waypoint x="629" y="290" />
+        <di:waypoint x="629" y="140" />
+        <di:waypoint x="690" y="140" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_3_di" bpmnElement="f_3">
+        <di:waypoint x="568" y="290" />
+        <di:waypoint x="690" y="290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_4_di" bpmnElement="f_4">
+        <di:waypoint x="568" y="290" />
+        <di:waypoint x="629" y="290" />
+        <di:waypoint x="629" y="440" />
+        <di:waypoint x="690" y="440" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_5_di" bpmnElement="f_5">
+        <di:waypoint x="850" y="140" />
+        <di:waypoint x="914" y="140" />
+        <di:waypoint x="914" y="290" />
+        <di:waypoint x="978" y="290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_6_di" bpmnElement="f_6">
+        <di:waypoint x="850" y="290" />
+        <di:waypoint x="978" y="290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_7_di" bpmnElement="f_7">
+        <di:waypoint x="850" y="440" />
+        <di:waypoint x="914" y="440" />
+        <di:waypoint x="914" y="290" />
+        <di:waypoint x="978" y="290" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

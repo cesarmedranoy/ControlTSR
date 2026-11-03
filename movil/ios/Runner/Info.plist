@@ -67,6 +67,12 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<!-- RF-04: permisos de GPS y cámara -->
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>ControlTSR sigue registrando la ruta del viaje en curso aunque la app quede en segundo plano.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>ControlTSR usa tu ubicación para registrar la ruta del viaje en tiempo real.</string>
 	<key>NSCameraUsageDescription</key>

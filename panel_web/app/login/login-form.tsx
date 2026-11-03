@@ -2,11 +2,16 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { MailIcon, LockIcon, EyeIcon, EyeOffIcon, ArrowRightIcon } from "../(panel)/icons";
+
+const INPUT =
+  "w-full rounded-lg border border-line bg-white py-2.5 pl-10 pr-3.5 text-sm text-ink shadow-card outline-none transition placeholder:text-faint focus:border-brand focus:ring-4 focus:ring-brand/10";
 
 export default function LoginForm() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [verPassword, setVerPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
 
@@ -35,44 +40,81 @@ export default function LoginForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4">
+    <form onSubmit={onSubmit} className="space-y-5">
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+        <div
+          role="alert"
+          className="rounded-lg border border-danger/20 bg-danger-soft px-4 py-3 text-sm font-medium text-danger"
+        >
           {error}
         </div>
       )}
       <div>
-        <label className="mb-1.5 block text-sm font-semibold text-ink">
-          Correo
+        <label htmlFor="email" className="mb-1.5 block text-[13px] font-semibold text-ink">
+          Correo electrónico
         </label>
-        <input
-          type="email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="admin@controltsr.com"
-          className="w-full rounded-xl border border-line bg-canvas px-4 py-3 text-ink outline-none transition focus:border-brand focus:bg-white focus:ring-4 focus:ring-brand/10"
-        />
+        <div className="relative">
+          <MailIcon
+            size={17}
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-faint"
+          />
+          <input
+            id="email"
+            type="email"
+            required
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="admin@controltsr.com"
+            className={INPUT}
+          />
+        </div>
       </div>
       <div>
-        <label className="mb-1.5 block text-sm font-semibold text-ink">
+        <label htmlFor="password" className="mb-1.5 block text-[13px] font-semibold text-ink">
           Contraseña
         </label>
-        <input
-          type="password"
-          required
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="••••••••"
-          className="w-full rounded-xl border border-line bg-canvas px-4 py-3 text-ink outline-none transition focus:border-brand focus:bg-white focus:ring-4 focus:ring-brand/10"
-        />
+        <div className="relative">
+          <LockIcon
+            size={17}
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-faint"
+          />
+          <input
+            id="password"
+            type={verPassword ? "text" : "password"}
+            required
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="••••••••"
+            className={`${INPUT} pr-11`}
+          />
+          <button
+            type="button"
+            onClick={() => setVerPassword((v) => !v)}
+            aria-label={verPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+            className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-faint transition hover:bg-slate-100 hover:text-body"
+          >
+            {verPassword ? <EyeOffIcon size={17} /> : <EyeIcon size={17} />}
+          </button>
+        </div>
       </div>
       <button
         type="submit"
         disabled={cargando}
-        className="w-full rounded-xl bg-navy py-3.5 font-bold text-white shadow-lg shadow-navy/20 transition hover:bg-navy-soft disabled:opacity-60"
+        className="flex w-full items-center justify-center gap-2 rounded-lg bg-navy py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-navy-soft disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {cargando ? "Ingresando..." : "Ingresar al panel"}
+        {cargando ? (
+          <>
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+            Ingresando…
+          </>
+        ) : (
+          <>
+            Ingresar al panel
+            <ArrowRightIcon size={16} />
+          </>
+        )}
       </button>
     </form>
   );

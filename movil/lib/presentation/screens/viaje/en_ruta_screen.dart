@@ -1,4 +1,4 @@
-import 'dart:convert';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/services/location_tracker.dart';
 import '../../../data/models/viaje.dart';
 import '../../../data/repositories/viaje_repository.dart';
 import '../../../blocs/en_ruta/en_ruta_bloc.dart';
@@ -27,86 +28,95 @@ class EnRutaScreen extends StatelessWidget {
         token: token,
         viajeId: viajeId,
       )..add(const EnRutaCargar()),
-      child: const _EnRutaView(),
+      child: _EnRutaView(viajeId: viajeId, token: token),
     );
   }
 }
 
 class _EnRutaView extends StatefulWidget {
-  const _EnRutaView();
+  final int viajeId;
+  final String token;
+  const _EnRutaView({required this.viajeId, required this.token});
   @override
   State<_EnRutaView> createState() => _EnRutaViewState();
 }
 
 class _EnRutaViewState extends State<_EnRutaView> {
   final _mapCtrl = MapController();
-  bool _gpsIniciado = false;
+  StreamSubscription<Position>? _posSub;
 
   @override
   void initState() {
     super.initState();
-    _iniciarGps();
+    _iniciarRastreo();
   }
 
-  Future<void> _iniciarGps() async {
-    if (_gpsIniciado) return;
-    _gpsIniciado = true;
-    try {
-      var permiso = await Geolocator.checkPermission();
-      if (permiso == LocationPermission.denied) {
-        permiso = await Geolocator.requestPermission();
-      }
-      if (permiso == LocationPermission.denied ||
-          permiso == LocationPermission.deniedForever) {
-        return;
-      }
-      Geolocator.getPositionStream(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          distanceFilter: 15, // metros entre lecturas
-        ),
-      ).listen((pos) {
-        if (!mounted) return;
-        context.read<EnRutaBloc>().add(EnRutaGps(pos.latitude, pos.longitude));
-        _mapCtrl.move(LatLng(pos.latitude, pos.longitude), _mapCtrl.camera.zoom);
-      });
-    } catch (_) {
-      // En web/escritorio sin GPS simplemente no se rastrea.
+  @override
+  void dispose() {
+    // Solo dejamos de escuchar: el rastreo GPS sigue vivo en segundo plano
+    // (LocationTracker), así la ubicación no se pierde al salir del viaje.
+    _posSub?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _iniciarRastreo() async {
+    final bloc = context.read<EnRutaBloc>();
+    final tracker = LocationTracker.instance;
+
+    // Pinta al instante lo que ya venía rastreándose en segundo plano.
+    if (tracker.ruta.isNotEmpty || tracker.ultima != null) {
+      final ruta = tracker.ruta.map((c) => (lat: c.lat, lng: c.lng)).toList();
+      final ult = tracker.ultima;
+      bloc.add(EnRutaSembrar(
+        ruta,
+        ult != null ? (lat: ult.latitude, lng: ult.longitude) : null,
+      ));
     }
+
+    // Inicia (o continúa) el rastreo persistente de este viaje.
+    await tracker.iniciar(viajeId: widget.viajeId, token: widget.token);
+
+    // Actualiza el mapa con cada nueva posición mientras la pantalla esté viva.
+    _posSub = tracker.posiciones.listen((pos) {
+      if (!mounted) return;
+      context.read<EnRutaBloc>().add(EnRutaGps(pos.latitude, pos.longitude));
+      try {
+        _mapCtrl.move(LatLng(pos.latitude, pos.longitude), _mapCtrl.camera.zoom);
+      } catch (_) {
+        // el mapa aún no está montado; el initialCenter ya usa la posición
+      }
+    });
   }
 
   Future<void> _capturar(BuildContext context, String tipo) async {
     final picker = ImagePicker();
     final foto = await picker.pickImage(
       source: ImageSource.camera,
-      imageQuality: 55, // compresión RNF-07 (~4MB -> ~400KB)
+      imageQuality: 55, // compresión nativa (web se comprime en el bloc)
       maxWidth: 1280,
     );
     if (foto == null || !context.mounted) return;
     final bytes = await foto.readAsBytes();
 
-    // RF-08 v2: capturar GPS (lat/lng/altitud/velocidad) para estampar la foto.
+    // RF-08 v2: GPS de la foto = última posición YA rastreada (instantáneo).
+    // Antes se pedía un fix nuevo de alta precisión que colgaba la captura
+    // ~1 minuto en el navegador; el tracker ya tiene la posición al día.
     Map<String, dynamic>? gps;
-    try {
-      final pos = await Geolocator.getCurrentPosition(
-        locationSettings:
-            const LocationSettings(accuracy: LocationAccuracy.high),
-      );
+    final ult = LocationTracker.instance.ultima;
+    if (ult != null) {
       gps = {
-        'lat': pos.latitude,
-        'lng': pos.longitude,
-        'altitud': pos.altitude,
-        'velocidad': pos.speed * 3.6, // m/s -> km/h
+        'lat': ult.latitude,
+        'lng': ult.longitude,
+        'altitud': ult.altitude,
+        'velocidad': ult.speed * 3.6, // m/s -> km/h
         'capturada_at': DateTime.now().toUtc().toIso8601String(),
       };
-    } catch (_) {
-      // sin permiso/GPS: la foto se sube igual, sin metadatos.
     }
 
     if (!context.mounted) return;
     context.read<EnRutaBloc>().add(EnRutaSubirFoto(
           tipo: tipo,
-          imagenBase64: base64Encode(bytes),
+          bytes: bytes,
           gps: gps,
         ));
   }
@@ -264,6 +274,8 @@ class _EnRutaViewState extends State<_EnRutaView> {
               ));
           }
           if (state.status == EnRutaStatus.finalizado) {
+            // El viaje terminó (finalizado o cancelado): detener el rastreo.
+            LocationTracker.instance.detener();
             if (state.aviso == null) {
               ScaffoldMessenger.of(context)
                 ..hideCurrentSnackBar()

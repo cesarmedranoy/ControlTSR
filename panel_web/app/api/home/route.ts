@@ -10,8 +10,6 @@ import { getSesion, noAutorizado } from "@/lib/sesion";
  * Devuelve datos del usuario, placa asignada, estado de la cisterna,
  * estadísticas del día y los viajes recientes. La placa sale del JWT (RNF-04).
  */
-const LIMITE_DIARIO = 10; // RF-09
-
 function hoyLima(): string {
   // Fecha actual en zona horaria de Lima (UTC-5), en formato YYYY-MM-DD.
   const ahora = new Date();
@@ -20,7 +18,7 @@ function hoyLima(): string {
 }
 
 export async function GET(req: NextRequest) {
-  const sesion = getSesion(req);
+  const sesion = await getSesion(req);
   if (!sesion) return noAutorizado();
 
   const { placa, rol } = sesion;

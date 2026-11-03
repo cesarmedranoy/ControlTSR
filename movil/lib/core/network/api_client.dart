@@ -19,6 +19,10 @@ class ApiClient {
       : _client = client ?? http.Client(),
         _baseUrl = baseUrl ?? AppConfig.apiBaseUrl;
 
+  /// Se invoca cuando el backend rechaza una sesión (401 con token), por
+  /// ejemplo porque la oficina la cerró desde el panel (HU-03).
+  static void Function()? alExpirarSesion;
+
   final http.Client _client;
   final String _baseUrl;
 
@@ -35,13 +39,14 @@ class ApiClient {
     final res = await _client
         .get(_uri(path, query), headers: _headers(token))
         .timeout(const Duration(seconds: 10));
-    return _procesar(res);
+    return _procesar(res, conSesion: token != null);
   }
 
   Future<Map<String, dynamic>> postJson(
     String path,
     Map<String, dynamic> body, {
     String? token,
+    Duration timeout = const Duration(seconds: 15),
   }) async {
     final res = await _client
         .post(
@@ -49,8 +54,8 @@ class ApiClient {
           headers: _headers(token, json: true),
           body: jsonEncode(body),
         )
-        .timeout(const Duration(seconds: 15));
-    return _procesar(res);
+        .timeout(timeout);
+    return _procesar(res, conSesion: token != null);
   }
 
   Map<String, String> _headers(String? token, {bool json = false}) {
@@ -72,15 +77,18 @@ class ApiClient {
           body: jsonEncode(body),
         )
         .timeout(const Duration(seconds: 10));
-    return _procesar(res);
+    return _procesar(res, conSesion: token != null);
   }
 
-  Map<String, dynamic> _procesar(http.Response res) {
+  Map<String, dynamic> _procesar(http.Response res, {bool conSesion = false}) {
     final cuerpo = res.body.isEmpty
         ? <String, dynamic>{}
         : jsonDecode(res.body) as Map<String, dynamic>;
     if (res.statusCode >= 200 && res.statusCode < 300) {
       return cuerpo;
+    }
+    if (res.statusCode == 401 && conSesion) {
+      alExpirarSesion?.call();
     }
     throw ApiException(
       cuerpo['error']?.toString() ?? 'Error del servidor (${res.statusCode}).',

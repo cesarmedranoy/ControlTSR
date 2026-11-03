@@ -1,4 +1,4 @@
-# Variables de entorno (NUNCA subir claves)
+﻿# Variables de entorno (NUNCA subir claves)
 .env
 .env.local
 .env.*.local
@@ -22,3 +22,9 @@ Thumbs.db
 
 # Logs de servidores locales
 *.log
+# Datos personales de beneficiarios (lecturas de hojas de conformidad)
+reportes/conformidades/salida/
+
+# Respaldos de datos de Supabase (contienen datos personales)
+respaldos/
+scripts/.demo_estado.json

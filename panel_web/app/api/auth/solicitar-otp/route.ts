@@ -4,6 +4,8 @@ import {
   generarCodigo,
   estaBloqueado,
   enviarOtpWhatsApp,
+  haySesionActiva,
+  MENSAJE_SESION_ABIERTA,
   OTP_TTL_MIN,
 } from "@/lib/auth";
 
@@ -62,6 +64,12 @@ export async function POST(req: NextRequest) {
 
   if (!persona) {
     return NextResponse.json(RESPUESTA_GENERICA);
+  }
+
+  // HU-01 — si ese rol ya tiene una sesión abierta en otro celular, no se deja
+  // entrar de nuevo: primero hay que cerrarla (en la app o desde el panel).
+  if (await haySesionActiva(db, placa, rol)) {
+    return NextResponse.json({ error: MENSAJE_SESION_ABIERTA }, { status: 409 });
   }
 
   // Generamos y guardamos el OTP (un solo activo por placa+rol).

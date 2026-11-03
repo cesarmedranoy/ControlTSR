@@ -7,8 +7,8 @@ import dynamic from "next/dynamic";
 const MapaClient = dynamic(() => import("./mapa-client"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-[70vh] items-center justify-center rounded-2xl border border-line bg-white text-faint">
-      Cargando mapa...
+    <div className="flex h-[calc(100vh-14rem)] min-h-[480px] items-center justify-center rounded-2xl border border-line bg-white text-sm text-faint">
+      Cargando mapa…
     </div>
   ),
 });

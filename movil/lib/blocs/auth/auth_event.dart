@@ -28,6 +28,16 @@ class AuthVerificarOtp extends AuthEvent {
   List<Object?> get props => [codigo];
 }
 
+/// Pedir un código nuevo para la misma placa y rol (HU-02).
+class AuthReenviarOtp extends AuthEvent {
+  const AuthReenviarOtp();
+}
+
+/// El backend rechazó la sesión (cerrada desde la oficina o expirada).
+class AuthSesionExpirada extends AuthEvent {
+  const AuthSesionExpirada();
+}
+
 /// Volver del paso OTP al paso de placa.
 class AuthVolverAInicio extends AuthEvent {
   const AuthVolverAInicio();

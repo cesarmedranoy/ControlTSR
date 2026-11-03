@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/ui.dart';
 import '../../core/services/connectivity_service.dart';
+import '../../core/services/location_tracker.dart';
 import '../../data/models/sesion.dart';
 import '../../data/models/viaje.dart';
 import '../../data/repositories/home_repository.dart';
@@ -20,6 +21,8 @@ import 'viaje/nuevo_viaje_screen.dart';
 import 'viaje/en_ruta_screen.dart';
 import 'historial/historial_screen.dart';
 import 'perfil/perfil_screen.dart';
+import 'asistente/asistente_screen.dart';
+import '../widgets/boton_gotita.dart';
 
 /// Área autenticada con navegación principal (Home, Nuevo viaje, Historial,
 /// Perfil). Provee los BLoCs sembrados con la sesión activa (RF-02..RF-07).
@@ -46,7 +49,7 @@ class MainShell extends StatelessWidget {
                 ..add(const HistorialCargar()),
         ),
         BlocProvider(
-          create: (_) => PerfilBloc(repo: PerfilRepository())
+          create: (_) => PerfilBloc(repo: PerfilRepository(token: sesion.token))
             ..add(PerfilCargar(placa: sesion.placa, rol: sesion.rol)),
         ),
         BlocProvider(
@@ -100,6 +103,9 @@ class _ShellViewState extends State<_ShellView> {
     }
   }
 
+  Viaje? _viajeEnCurso(HomeState state) =>
+      state.data?.recientes.where((v) => v.enCurso).cast<Viaje?>().firstOrNull;
+
   Future<void> _onViajeRegistrado(int viajeId) async {
     setState(() => _index = 0);
     await _abrirViaje(viajeId);
@@ -136,7 +142,39 @@ class _ShellViewState extends State<_ShellView> {
       body: Column(
         children: [
           const _IndicadorConexion(),
-          Expanded(child: IndexedStack(index: _index, children: pantallas)),
+          BlocConsumer<HomeBloc, HomeState>(
+            listenWhen: (a, b) => a.data != b.data,
+            // Si la app se reabre con un viaje en curso, se reanuda el GPS
+            // (y su notificación fija) sin esperar a que entren a la pantalla.
+            listener: (context, state) {
+              final enCurso = _viajeEnCurso(state);
+              if (enCurso != null && !LocationTracker.instance.activo) {
+                LocationTracker.instance.iniciar(viajeId: enCurso.id, token: widget.sesion.token);
+              }
+            },
+            builder: (context, state) {
+              final enCurso = _viajeEnCurso(state);
+              return enCurso == null
+                  ? const SizedBox.shrink()
+                  : _AvisoViajeEnCurso(viaje: enCurso, onTap: () => _abrirViaje(enCurso.id));
+            },
+          ),
+          Expanded(
+            child: Stack(
+              children: [
+                IndexedStack(index: _index, children: pantallas),
+                Positioned(
+                  right: 12,
+                  bottom: 100 + MediaQuery.paddingOf(context).bottom,
+                  child: BotonGotita(
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => AsistenteScreen(token: widget.sesion.token, nombre: widget.sesion.nombre),
+                    )),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
       bottomNavigationBar: FloatingNavBar(
@@ -157,6 +195,45 @@ class _ShellViewState extends State<_ShellView> {
               activeIcon: Icons.person,
               label: 'Perfil'),
         ],
+      ),
+    );
+  }
+}
+
+/// HU-07: aviso fijo de viaje en curso, visible en todas las pestañas.
+class _AvisoViajeEnCurso extends StatelessWidget {
+  final Viaje viaje;
+  final VoidCallback onTap;
+  const _AvisoViajeEnCurso({required this.viaje, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.accent,
+      child: InkWell(
+        onTap: onTap,
+        child: SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 14),
+            child: Row(
+              children: [
+                const Icon(Icons.local_shipping, color: Colors.white, size: 18),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Viaje #${viaje.numeroViaje} en curso${viaje.destino != null ? ' · ${viaje.destino}' : ''}',
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13),
+                  ),
+                ),
+                const Text('Continuar',
+                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 12)),
+                const Icon(Icons.chevron_right, color: Colors.white, size: 18),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

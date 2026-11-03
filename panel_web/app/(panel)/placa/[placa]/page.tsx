@@ -1,41 +1,59 @@
 import Link from "next/link";
 import { supabaseAdmin } from "@/lib/supabase";
-import { Card, Badge } from "../../ui";
+import { Card, CardHeader, Badge, EmptyState } from "../../ui";
+import {
+  TruckIcon,
+  DownloadIcon,
+  ArrowLeftIcon,
+  MapPinIcon,
+  ClockIcon,
+  RouteIcon,
+  BarChartIcon,
+  ImageIcon,
+} from "../../icons";
+import { estadoViaje, fechaCorta, hora } from "../../formato";
 
 export const dynamic = "force-dynamic";
 
-function hora(iso: string | null) {
-  if (!iso) return "—";
-  try {
-    return new Date(iso).toLocaleTimeString("es-PE", {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  } catch {
-    return "—";
-  }
+const MES_LARGO = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+
+function mesLargo(mes: string) {
+  const [y, m] = mes.split("-").map(Number);
+  return `${MES_LARGO[m - 1]} ${y}`;
+}
+
+function tieneFoto(url: string | null) {
+  return !!url && url.trim() !== "";
 }
 
 function Foto({ url, label }: { url: string | null; label: string }) {
-  const tiene = !!url && url.trim() !== "";
+  const tiene = tieneFoto(url);
   return (
-    <div className="flex-1">
-      <p className="mb-1 text-xs font-semibold text-muted">{label}</p>
+    <figure className="min-w-0 flex-1">
       {tiene ? (
-        <a href={url!} target="_blank" rel="noreferrer">
+        <a
+          href={url!}
+          target="_blank"
+          rel="noreferrer"
+          className="group relative block overflow-hidden rounded-xl border border-line"
+        >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={url!}
             alt={label}
-            className="h-36 w-full rounded-xl border border-line object-cover transition hover:opacity-90 hover:shadow-md"
+            className="aspect-video w-full object-cover transition duration-300 group-hover:scale-[1.03]"
           />
+          <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-3 pb-2 pt-6 text-xs font-semibold text-white">
+            {label}
+          </span>
         </a>
       ) : (
-        <div className="flex h-36 w-full items-center justify-center rounded-xl border border-dashed border-line bg-canvas text-xs text-faint">
-          Sin foto
+        <div className="flex aspect-video w-full flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-line bg-canvas text-faint">
+          <ImageIcon size={22} />
+          <span className="text-xs font-medium">{label}: sin foto</span>
         </div>
       )}
-    </div>
+    </figure>
   );
 }
 
@@ -59,151 +77,250 @@ export default async function PlacaPage({
       .order("numero_viaje", { ascending: false }),
   ]);
 
-  // RF-08 v2: el reporte PPT es POR ÍTEM (estilo GPS Map Camera, 4 por slide).
-  let ppt: { ruta_archivo: string | null; total_fotos: number; total_slides: number } | null = null;
-  if (cisterna?.item != null) {
-    const { data } = await db
-      .from("reportes_item")
-      .select("ruta_archivo, total_fotos, total_slides")
-      .eq("item", cisterna.item)
-      .order("ultima_actualizacion", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    ppt = data;
-  }
-
-  // URL firmada para descargar el PPT (bucket privado).
-  let pptUrl: string | null = null;
-  if (ppt?.ruta_archivo) {
-    const { data: signed } = await db.storage
-      .from("ppt-reportes")
-      .createSignedUrl(ppt.ruta_archivo, 3600);
-    pptUrl = signed?.signedUrl ?? null;
-  }
-
+  const item = cisterna?.item;
   const op = cisterna?.estado !== "mantenimiento";
+
+  // Agrupar viajes completados por día y por mes para las descargas.
+  const completados = (viajes ?? []).filter((v) => v.estado === "completado");
+  const porDia = new Map<string, number>();
+  for (const v of completados) porDia.set(v.fecha, (porDia.get(v.fecha) ?? 0) + 1);
+  const dias = [...porDia.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+  const porMes = new Map<string, number>();
+  for (const [f, n] of porDia) {
+    const mes = f.slice(0, 7);
+    porMes.set(mes, (porMes.get(mes) ?? 0) + n);
+  }
+  const meses = [...porMes.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+
+  const conEvidencias = (viajes ?? []).filter(
+    (v) => tieneFoto(v.foto_llenado_url) && tieneFoto(v.foto_conformidad_url)
+  ).length;
 
   return (
     <div>
       <Link
         href="/"
-        className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-brand transition hover:gap-2"
+        className="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-muted transition hover:text-navy"
       >
-        ← Volver a cisternas
+        <ArrowLeftIcon size={16} />
+        Volver a la flota
       </Link>
 
       {/* Cabecera de la placa */}
-      <Card className="mb-6 overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-4 bg-gradient-to-r from-navy-deep via-navy to-navy-soft p-5 text-white">
+      <div className="relative mb-6 overflow-hidden rounded-2xl bg-navy-deep text-white shadow-pop">
+        <div className="tsr-grid pointer-events-none absolute inset-0 opacity-[0.05]" />
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(40rem 20rem at 100% 0%, rgba(239,108,43,0.18), transparent 60%)",
+          }}
+        />
+        <div className="relative flex flex-wrap items-center justify-between gap-6 p-6">
           <div className="flex items-center gap-4">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10 text-2xl ring-1 ring-white/20">
-              🚛
-            </div>
-            <div>
-              <h1 className="text-2xl font-extrabold tracking-wide">{placa}</h1>
-              <p className="text-sm text-white/70">
-                Ítem {cisterna?.item ?? "—"}
-                {cisterna?.capacidad_litros
-                  ? ` · ${cisterna.capacidad_litros.toLocaleString()} L`
-                  : ""}{" "}
-                · {op ? "En operación" : "En mantenimiento"}
-              </p>
-            </div>
-          </div>
-          <span
-            className={`rounded-full px-3 py-1 text-xs font-bold ${
-              op ? "bg-emerald-400/20 text-emerald-200" : "bg-amber-400/20 text-amber-200"
-            }`}
-          >
-            {op ? "● Operativa" : "● Mantenimiento"}
-          </span>
-        </div>
-
-        {/* Reporte del ítem */}
-        <div className="flex flex-wrap items-center justify-between gap-3 p-5">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-lg">
-              📊
-            </div>
-            <div>
-              <p className="text-sm font-bold text-ink">
-                Reporte del Ítem {cisterna?.item}
-              </p>
-              <p className="text-xs text-muted">
-                <b className="text-ink">{ppt?.total_fotos ?? 0}</b> fotos ·{" "}
-                <b className="text-ink">{ppt?.total_slides ?? 0}</b> slides
-              </p>
-            </div>
-          </div>
-          {pptUrl ? (
-            <a
-              href={pptUrl}
-              className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:brightness-95"
-            >
-              ⬇ Descargar PPT del Ítem {cisterna?.item}
-            </a>
-          ) : (
-            <span className="rounded-xl bg-gray-100 px-4 py-2.5 text-sm font-semibold text-faint">
-              Sin reporte aún
+            <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/15">
+              <TruckIcon size={30} />
             </span>
+            <div>
+              <div className="flex flex-wrap items-center gap-3">
+                <h1 className="tnum text-3xl font-bold tracking-wide">{placa}</h1>
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${
+                    op
+                      ? "bg-emerald-400/15 text-emerald-200 ring-emerald-300/25"
+                      : "bg-amber-400/15 text-amber-200 ring-amber-300/25"
+                  }`}
+                >
+                  <span className={`h-1.5 w-1.5 rounded-full ${op ? "bg-emerald-300" : "bg-amber-300"}`} />
+                  {op ? "Operativa" : "Mantenimiento"}
+                </span>
+              </div>
+              <p className="mt-1 text-sm text-white/60">
+                Ítem {item ?? "—"}
+                {cisterna?.capacidad_litros
+                  ? ` · ${cisterna.capacidad_litros.toLocaleString("es-PE")} litros`
+                  : ""}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 divide-x divide-white/10 rounded-xl bg-white/[0.05] ring-1 ring-inset ring-white/10">
+            <HeroDato label="Viajes" valor={viajes?.length ?? 0} />
+            <HeroDato label="Completados" valor={completados.length} />
+            <HeroDato label="Con evidencias" valor={conEvidencias} />
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-3">
+        {/* Viajes y evidencias */}
+        <div className="space-y-4 xl:col-span-2">
+          <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
+            Viajes y evidencias
+            <span className="tnum rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-muted">
+              {viajes?.length ?? 0}
+            </span>
+          </h2>
+
+          {(viajes ?? []).map((v) => {
+            const d = Array.isArray(v.destinos) ? v.destinos[0] : v.destinos;
+            const e = estadoViaje(v.estado);
+            return (
+              <Card key={v.id} className="p-5">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-3">
+                    <span className="tnum flex h-10 min-w-10 items-center justify-center rounded-xl bg-navy px-2 text-sm font-bold text-white">
+                      #{v.numero_viaje}
+                    </span>
+                    <div>
+                      <p className="text-sm font-semibold text-ink">{d?.nombre ?? "Sin destino"}</p>
+                      <p className="tnum text-xs text-muted">{fechaCorta(v.fecha)}</p>
+                    </div>
+                  </div>
+                  <Badge tono={e.tono} dot>
+                    {e.txt}
+                  </Badge>
+                </div>
+
+                <div className="mb-4 grid grid-cols-2 gap-3 rounded-xl bg-canvas p-3.5 text-sm sm:grid-cols-4">
+                  <Meta icon={<RouteIcon size={13} />} label="Origen" valor={v.origen ?? "—"} />
+                  <Meta
+                    icon={<MapPinIcon size={13} />}
+                    label="Distrito"
+                    valor={d?.distrito ?? "—"}
+                  />
+                  <Meta icon={<ClockIcon size={13} />} label="Inicio" valor={hora(v.inicio_at)} />
+                  <Meta icon={<ClockIcon size={13} />} label="Fin" valor={hora(v.fin_at)} />
+                </div>
+
+                <div className="flex gap-3">
+                  <Foto url={v.foto_llenado_url} label="Llenado" />
+                  <Foto url={v.foto_conformidad_url} label="Conformidad" />
+                </div>
+
+                {v.justificacion && (
+                  <p className="mt-3 rounded-lg border border-warn/25 bg-warn-soft px-3 py-2 text-sm text-warn">
+                    <b className="font-semibold">Justificación:</b> {v.justificacion}
+                  </p>
+                )}
+              </Card>
+            );
+          })}
+
+          {(viajes ?? []).length === 0 && (
+            <Card>
+              <EmptyState
+                icon={<RouteIcon size={24} />}
+                titulo="Sin viajes registrados"
+                detalle="Esta placa todavía no tiene viajes ni evidencias fotográficas."
+              />
+            </Card>
           )}
         </div>
-      </Card>
 
-      <h2 className="mb-3 text-lg font-bold text-navy">
-        Viajes y evidencias{" "}
-        <span className="text-sm font-semibold text-muted">
-          ({viajes?.length ?? 0})
-        </span>
-      </h2>
-
-      <div className="space-y-4">
-        {(viajes ?? []).map((v) => {
-          const d = Array.isArray(v.destinos) ? v.destinos[0] : v.destinos;
-          const completado = v.estado === "completado";
-          const enCurso = v.estado === "en_curso";
-          return (
-            <Card key={v.id} className="p-5">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-3">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-navy/5 text-sm font-extrabold text-navy">
-                    #{v.numero_viaje}
-                  </span>
-                  <span className="text-sm font-semibold text-muted">{v.fecha}</span>
+        {/* Reportes PPT: por mes y por día, generados al descargar */}
+        <Card className="xl:sticky xl:top-24">
+          <CardHeader
+            titulo="Reportes fotográficos"
+            detalle="PPT con las fotos estampadas GPS de cada viaje"
+            icon={<BarChartIcon size={16} />}
+          />
+          <div className="p-5">
+            {item != null && dias.length > 0 ? (
+              <div className="space-y-5">
+                <div>
+                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-faint">
+                    Por mes
+                  </p>
+                  <div className="space-y-2">
+                    {meses.map(([mes, n]) => (
+                      <a
+                        key={mes}
+                        href={`/api/admin/reportes?item=${item}&mes=${mes}`}
+                        className="flex items-center justify-between gap-3 rounded-xl bg-navy px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-navy-soft"
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <DownloadIcon size={16} />
+                          {mesLargo(mes)}
+                        </span>
+                        <span className="tnum rounded-full bg-white/15 px-2 py-0.5 text-xs">
+                          {n} viaje{n === 1 ? "" : "s"}
+                        </span>
+                      </a>
+                    ))}
+                  </div>
                 </div>
-                <Badge tono={completado ? "success" : enCurso ? "warning" : "muted"}>
-                  {completado ? "Completado" : enCurso ? "En curso" : "Cancelado"}
-                </Badge>
+
+                <div>
+                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-faint">
+                    Por día
+                  </p>
+                  <div className="overflow-hidden rounded-xl border border-line">
+                    <div className="max-h-80 divide-y divide-line-soft overflow-y-auto">
+                      {dias.map(([f, n]) => (
+                        <div
+                          key={f}
+                          className="flex items-center justify-between gap-3 px-4 py-2.5 transition hover:bg-slate-50/70"
+                        >
+                          <span className="text-sm">
+                            <span className="tnum block font-semibold text-ink">{fechaCorta(f)}</span>
+                            <span className="tnum text-xs text-muted">
+                              {n} viaje{n === 1 ? "" : "s"}
+                            </span>
+                          </span>
+                          <a
+                            href={`/api/admin/reportes?item=${item}&dia=${f}`}
+                            title={`Descargar PPT del ${fechaCorta(f)}`}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 py-1.5 text-[13px] font-semibold text-navy transition hover:border-brand/40 hover:text-brand"
+                          >
+                            <DownloadIcon size={14} />
+                            PPT
+                          </a>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
               </div>
-
-              <div className="mb-4 grid grid-cols-2 gap-x-6 gap-y-1 text-sm text-muted sm:grid-cols-4">
-                <p>Origen: <b className="text-ink">{v.origen ?? "—"}</b></p>
-                <p>Destino: <b className="text-ink">{d?.nombre ?? "—"}</b></p>
-                <p>Inicio: <b className="text-ink">{hora(v.inicio_at)}</b></p>
-                <p>Fin: <b className="text-ink">{hora(v.fin_at)}</b></p>
-              </div>
-
-              {/* RF-10: ambas fotos, llenado y conformidad */}
-              <div className="flex gap-4">
-                <Foto url={v.foto_llenado_url} label="Foto de llenado" />
-                <Foto url={v.foto_conformidad_url} label="Foto de conformidad" />
-              </div>
-
-              {v.justificacion && (
-                <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-                  <b>Justificación:</b> {v.justificacion}
-                </p>
-              )}
-            </Card>
-          );
-        })}
-
-        {(viajes ?? []).length === 0 && (
-          <Card className="p-10 text-center text-muted">
-            Esta placa todavía no tiene viajes registrados.
-          </Card>
-        )}
+            ) : (
+              <EmptyState
+                icon={<BarChartIcon size={22} />}
+                titulo="Sin reportes disponibles"
+                detalle="Aparecerán cuando haya viajes completados con fotos."
+              />
+            )}
+          </div>
+        </Card>
       </div>
+    </div>
+  );
+}
+
+function HeroDato({ label, valor }: { label: string; valor: number }) {
+  return (
+    <div className="px-5 py-3 text-center">
+      <p className="tnum text-2xl font-bold leading-none">{valor}</p>
+      <p className="mt-1 text-[11px] font-medium uppercase tracking-wider text-white/50">{label}</p>
+    </div>
+  );
+}
+
+function Meta({
+  icon,
+  label,
+  valor,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  valor: string;
+}) {
+  return (
+    <div className="min-w-0">
+      <p className="mb-0.5 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-faint">
+        {icon}
+        {label}
+      </p>
+      <p className="tnum truncate font-semibold text-ink">{valor}</p>
     </div>
   );
 }

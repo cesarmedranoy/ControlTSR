@@ -1,21 +1,32 @@
-# ControlTSR — backend orquestado con Docker (RNF-12)
-# Levanta n8n (automatización) y el servicio de reportes (Pillow + PPT) juntos.
+# ControlTSR — sistema completo orquestado con Docker (RNF-12)
 #
-#   docker compose up -d
+#   Desarrollo (panel con `npm run dev` en el host):
+#     docker compose up -d                       → n8n + reportes
 #
-# El panel web Next.js puede ejecutarse aparte (npm run dev) o añadirse aquí.
+#   Producción / demo completa (todo en contenedores detrás de nginx):
+#     docker compose --profile panel up -d --build
+#     → http://localhost (panel + API de la app) y http://n8n.localhost (editor de n8n)
+#
+# Solo nginx se publica hacia la red. reportes y n8n escuchan en 127.0.0.1
+# (para el desarrollo local) y se comunican con el panel por la red interna.
+# El dominio y el protocolo salen de .env (ver .env.example).
 services:
   n8n:
-    image: n8nio/n8n
+    image: n8nio/n8n:2.23.4
     container_name: n8n
     ports:
-      - "5678:5678"
+      - "127.0.0.1:5678:5678"
     environment:
-      - N8N_SECURE_COOKIE=false
       - GENERIC_TIMEZONE=America/Lima
+      - TZ=America/Lima
+      # URL pública del editor y de los webhooks (detrás de nginx).
+      - N8N_HOST=n8n.${DOMINIO:-localhost}
+      - N8N_PROTOCOL=${PROTOCOLO:-http}
+      - WEBHOOK_URL=${PROTOCOLO:-http}://n8n.${DOMINIO:-localhost}/
+      - N8N_PROXY_HOPS=1
+      - N8N_SECURE_COOKIE=${N8N_SECURE_COOKIE:-false}
       # Permite leer las credenciales de WhatsApp desde $env en los nodos.
       - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
-      # Credenciales de WhatsApp Cloud API (producción). Se definen en n8n/.env
       - WHATSAPP_PHONE_NUMBER_ID=${WHATSAPP_PHONE_NUMBER_ID:-}
       - WHATSAPP_TOKEN=${WHATSAPP_TOKEN:-}
       - WHATSAPP_TEMPLATE_NAME=${WHATSAPP_TEMPLATE_NAME:-controltsr_otp}
@@ -32,10 +43,104 @@ services:
     build: ./reportes
     container_name: reportes
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     env_file:
       - ./reportes/.env
+    # Caché persistente de fotos ya estampadas: se generan una vez y se
+    # reutilizan al armar el PPT, en vez de re-descargarlas de Storage.
+    volumes:
+      - reportes_cache:/app/cache_estampadas
+      # Lotes de hojas de conformidad (HU-16..18): archivos, lecturas y correcciones.
+      - conformidades_datos:/app/datos_conformidades
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/cola', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
     restart: unless-stopped
+
+  # Panel web + API de la app móvil. Va en un perfil para no chocar con
+  # `npm run dev` en el puerto 3000.
+  panel:
+    build:
+      context: ./panel_web
+      secrets:
+        - env_local
+    container_name: panel
+    profiles: ["panel"]
+    ports:
+      - "127.0.0.1:3000:3000"
+    env_file:
+      - ./panel_web/.env.local
+    environment:
+      - REPORTES_URL=http://reportes:8000
+      - N8N_OTP_WEBHOOK_URL=http://n8n:5678/webhook/control-tsr-otp
+    depends_on:
+      reportes:
+        condition: service_healthy
+      n8n:
+        condition: service_started
+    restart: unless-stopped
+
+  # Proxy inverso: única entrada pública (HTTP; HTTPS con certificados, ver docs).
+  nginx:
+    image: nginx:1.29-alpine
+    container_name: nginx
+    profiles: ["panel"]
+    ports:
+      - "80:80"
+    environment:
+      - DOMINIO=${DOMINIO:-localhost}
+    volumes:
+      - ./nginx/templates:/etc/nginx/templates:ro
+    depends_on:
+      - panel
+      - n8n
+    restart: unless-stopped
+
+  # Calidad (opcional): docker compose --profile calidad up -d
+  #   SonarQube → http://localhost:9000 (admin/admin la primera vez)
+  #   Jenkins   → http://localhost:8081 (usuario admin, clave JENKINS_ADMIN_PASSWORD del .env; el job
+  #               "ControlTSR" se crea solo). 8081 porque 8080 suele estar ocupado.
+  sonarqube:
+    image: sonarqube:25.10.0.114319-community
+    container_name: sonarqube
+    profiles: ["calidad"]
+    ports:
+      - "127.0.0.1:9000:9000"
+    environment:
+      - SONAR_ES_BOOTSTRAP_CHECKS_DISABLE=true
+    volumes:
+      - sonarqube_data:/opt/sonarqube/data
+      - sonarqube_extensions:/opt/sonarqube/extensions
+
+  jenkins:
+    build: ./jenkins
+    image: controltsr-jenkins
+    container_name: jenkins
+    profiles: ["calidad"]
+    user: root
+    ports:
+      - "127.0.0.1:8081:8080"
+    environment:
+      - JENKINS_ADMIN_PASSWORD=${JENKINS_ADMIN_PASSWORD:-}
+      - SONAR_TOKEN=${SONAR_TOKEN:-}
+    secrets:
+      - env_local
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+      # El job clona este repositorio local (file:///repo).
+      - .:/repo:ro
+
+secrets:
+  env_local:
+    file: ./panel_web/.env.local
 
 volumes:
   n8n_data:
+  reportes_cache:
+  conformidades_datos:
+  sonarqube_data:
+  sonarqube_extensions:
+  jenkins_home:

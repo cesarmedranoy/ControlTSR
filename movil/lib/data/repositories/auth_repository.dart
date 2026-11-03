@@ -40,6 +40,18 @@ class AuthRepository {
   /// Recupera la sesión guardada (al abrir la app).
   Future<Sesion?> sesionGuardada() => _store.cargar();
 
-  /// Cierra la sesión local.
-  Future<void> cerrarSesion() => _store.limpiar();
+  /// Cierra la sesión en el servidor (para poder volver a ingresar, HU-01) y
+  /// en el celular. Si no hay conexión, igual se cierra localmente.
+  Future<void> cerrarSesion() async {
+    final sesion = await _store.cargar();
+    if (sesion != null && sesion.token.isNotEmpty) {
+      try {
+        await _api.postJson('/api/auth/logout', {}, token: sesion.token);
+      } catch (_) {}
+    }
+    await _store.limpiar();
+  }
+
+  /// Borra solo la sesión del celular (el servidor ya la invalidó).
+  Future<void> olvidarSesionLocal() => _store.limpiar();
 }

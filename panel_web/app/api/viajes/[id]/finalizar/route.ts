@@ -17,7 +17,7 @@ export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const sesion = getSesion(req);
+  const sesion = await getSesion(req);
   if (!sesion) return noAutorizado();
 
   const { id } = await params;
@@ -88,18 +88,20 @@ export async function POST(
     detalle: { conformidad: tieneConformidad },
   });
 
-  // RF-08 — avisar a n8n para generar/actualizar el PPT (best-effort).
-  const url = process.env.N8N_VIAJE_COMPLETADO_URL;
-  if (url) {
-    try {
-      await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ viaje_id: v.id, placa: v.placa, fecha: v.fecha }),
-      });
-    } catch (e) {
-      console.error("No se pudo avisar a n8n (PPT):", e);
-    }
+  // RF-08 / HU-12 — se encola el viaje en el servicio de reportes (no vía n8n,
+  // que puede estar caído). El servicio lo procesa en orden y reintenta hasta
+  // 3 veces; aquí solo se espera la confirmación de que quedó en cola.
+  const reportesUrl = process.env.REPORTES_URL || "http://localhost:8000";
+  try {
+    await fetch(`${reportesUrl}/procesar-viaje`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ viaje_id: v.id }),
+      signal: AbortSignal.timeout(5000),
+    });
+  } catch (e) {
+    // Servicio de reportes caído: no se bloquea la finalización del viaje.
+    console.error(`No se pudo encolar el reporte del viaje ${v.id}:`, e);
   }
 
   return NextResponse.json({ ok: true, id: v.id, estado: "completado" });

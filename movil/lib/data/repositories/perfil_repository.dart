@@ -2,17 +2,18 @@ import '../../core/network/api_client.dart';
 import '../models/perfil.dart';
 
 /// Acceso a los datos del perfil (RF-07) a través del backend Next.js.
+/// La identidad (placa y rol) la toma el backend del token de la sesión.
 class PerfilRepository {
-  PerfilRepository({ApiClient? api}) : _api = api ?? ApiClient();
+  PerfilRepository({required String token, ApiClient? api})
+      : _token = token,
+        _api = api ?? ApiClient();
 
+  final String _token;
   final ApiClient _api;
 
-  /// GET /api/perfil?placa=&rol=
+  /// GET /api/perfil
   Future<Perfil> cargarPerfil({required String placa, required String rol}) async {
-    final json = await _api.getJson('/api/perfil', query: {
-      'placa': placa,
-      'rol': rol,
-    });
+    final json = await _api.getJson('/api/perfil', token: _token);
     return Perfil.fromJson(json);
   }
 
@@ -21,10 +22,11 @@ class PerfilRepository {
     required String placa,
     required EstadoCisterna estado,
   }) async {
-    final json = await _api.patchJson('/api/perfil/estado', {
-      'placa': placa,
-      'estado': estado.apiValue,
-    });
+    final json = await _api.patchJson(
+      '/api/perfil/estado',
+      {'estado': estado.apiValue},
+      token: _token,
+    );
     return EstadoCisterna.fromApi(json['estado']);
   }
 }

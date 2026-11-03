@@ -1,31 +1,30 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
+import { getSesion, noAutorizado } from "@/lib/sesion";
 
 /**
  * RF-07 — Cambiar el estado de la cisterna (En Operación / En mantenimiento).
  *
- * PATCH /api/perfil/estado
- * body: { placa: "B2V826", estado: "operativa" | "mantenimiento" }
+ * PATCH /api/perfil/estado   (Authorization: Bearer <jwt>)
+ * body: { estado: "operativa" | "mantenimiento" }
  *
- * La validación (estado permitido, placa existente) es lógica de negocio y
- * vive aquí en el backend, no en la base de datos.
+ * Solo se puede cambiar la cisterna de la propia sesión (RNF-04).
  */
 const ESTADOS_VALIDOS = ["operativa", "mantenimiento"] as const;
 
 export async function PATCH(req: NextRequest) {
-  let body: { placa?: string; estado?: string };
+  const sesion = await getSesion(req);
+  if (!sesion) return noAutorizado();
+
+  let body: { estado?: string };
   try {
     body = await req.json();
   } catch {
     return NextResponse.json({ error: "Cuerpo JSON inválido." }, { status: 400 });
   }
 
-  const placa = (body.placa ?? "").trim().toUpperCase();
+  const placa = sesion.placa;
   const estado = (body.estado ?? "").trim().toLowerCase();
-
-  if (!placa) {
-    return NextResponse.json({ error: "Falta la placa." }, { status: 400 });
-  }
   if (!ESTADOS_VALIDOS.includes(estado as (typeof ESTADOS_VALIDOS)[number])) {
     return NextResponse.json(
       { error: "Estado inválido. Use 'operativa' o 'mantenimiento'." },

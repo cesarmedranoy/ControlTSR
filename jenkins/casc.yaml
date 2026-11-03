@@ -1,0 +1,57 @@
+# Configuración de Jenkins como código. Las claves llegan por variables de
+# entorno (.env de la raíz) y por el secreto env_local del docker-compose.
+jenkins:
+  systemMessage: "ControlTSR · integración y entrega continua"
+  numExecutors: 2
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: admin
+          password: "${JENKINS_ADMIN_PASSWORD}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - string:
+              scope: GLOBAL
+              id: sonar-token
+              description: Token de análisis de SonarQube
+              secret: "${SONAR_TOKEN}"
+          - file:
+              scope: GLOBAL
+              id: controltsr-env
+              description: .env.local del panel
+              fileName: .env.local
+              secretBytes: "${readFileBase64:/run/secrets/env_local}"
+
+unclassified:
+  location:
+    url: http://localhost:8081/
+  sonarGlobalConfiguration:
+    buildWrapperEnabled: true
+    installations:
+      - name: sonarqube
+        serverUrl: http://sonarqube:9000
+        credentialsId: sonar-token
+
+jobs:
+  - script: >
+      pipelineJob('ControlTSR') {
+        description('Calidad, SonarQube, despliegue, k6 y auditoría de seguridad.')
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url('file:///repo') }
+                branch('*/master')
+              }
+            }
+            scriptPath('Jenkinsfile')
+          }
+        }
+      }

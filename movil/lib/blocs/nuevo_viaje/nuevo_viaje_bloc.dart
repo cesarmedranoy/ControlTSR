@@ -24,9 +24,12 @@ class NuevoViajeSeleccionarDestino extends NuevoViajeEvent {
 
 class NuevoViajeRegistrar extends NuevoViajeEvent {
   final String? origen;
-  const NuevoViajeRegistrar({this.origen});
+
+  /// Hora de inicio corregida por el ayudante (HU-05); null = ahora.
+  final DateTime? inicio;
+  const NuevoViajeRegistrar({this.origen, this.inicio});
   @override
-  List<Object?> get props => [origen];
+  List<Object?> get props => [origen, inicio];
 }
 
 // --------------------------- Estado ----------------------------
@@ -150,7 +153,12 @@ class NuevoViajeBloc extends Bloc<NuevoViajeEvent, NuevoViajeState> {
     }
     emit(state.copyWith(status: NuevoViajeStatus.registrando, error: null));
     try {
-      final r = await _repo.crear(_token, destinoId: destinoId, origen: e.origen);
+      final r = await _repo.crear(
+        _token,
+        destinoId: destinoId,
+        origen: e.origen,
+        inicio: e.inicio,
+      );
       emit(state.copyWith(
         status: NuevoViajeStatus.registrado,
         numeroViajeCreado: r['numero_viaje'] as int?,

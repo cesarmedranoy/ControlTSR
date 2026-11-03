@@ -30,6 +30,24 @@ export async function estaBloqueado(
   return (count ?? 0) >= MAX_FALLOS;
 }
 
+export const MENSAJE_SESION_ABIERTA =
+  "Ya hay una sesión abierta con esta placa y rol en otro celular. Ciérrala desde ese celular o pide a la oficina que la cierre.";
+
+/** HU-01 — ¿tiene este placa+rol una sesión vigente (no expirada)? */
+export async function haySesionActiva(
+  db: SupabaseClient,
+  placa: string,
+  rol: string
+): Promise<boolean> {
+  const { count } = await db
+    .from("sesiones_activas")
+    .select("token", { count: "exact", head: true })
+    .eq("placa", placa)
+    .eq("rol", rol)
+    .gt("expira_at", new Date().toISOString());
+  return (count ?? 0) > 0;
+}
+
 /** Registra un intento de verificación (RNF-02 / auditoría). */
 export async function registrarIntento(
   db: SupabaseClient,
@@ -54,14 +72,16 @@ export async function enviarOtpWhatsApp(datos: {
   const url = process.env.N8N_OTP_WEBHOOK_URL;
   if (!url) return;
   try {
-    await fetch(url, {
+    const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         ...datos,
         mensaje: `ControlTSR: tu código de verificación es ${datos.codigo}. Vence en ${OTP_TTL_MIN} minutos.`,
       }),
+      signal: AbortSignal.timeout(15_000),
     });
+    if (!res.ok) console.error(`n8n no pudo enviar el OTP de ${datos.placa} (${res.status}).`);
   } catch (e) {
     // No interrumpe el flujo: el error de envío se registra pero la respuesta
     // al cliente es genérica (RNF-05).

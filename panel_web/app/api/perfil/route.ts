@@ -1,29 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
+import { getSesion, noAutorizado } from "@/lib/sesion";
 
 /**
  * RF-07 — Perfil del usuario.
  *
- * GET /api/perfil?placa=B2V826&rol=chofer
+ * GET /api/perfil   (Authorization: Bearer <jwt>)
  *
- * Devuelve los datos del trabajador, la placa asignada, el estado de la
- * cisterna (En Operación / En mantenimiento) y el contrato vigente.
- *
- * Nota: la identidad (placa + rol) debería provenir del JWT de la sesión
- * emitido en el login (RF-01). Mientras el login no esté integrado se aceptan
- * como parámetros de consulta para poder desarrollar y probar la pantalla.
+ * Devuelve los datos del trabajador, la placa asignada y el estado de la
+ * cisterna (En Operación / En mantenimiento). La identidad sale de la sesión.
  */
 export async function GET(req: NextRequest) {
-  const { searchParams } = new URL(req.url);
-  const placa = (searchParams.get("placa") ?? "").trim().toUpperCase();
-  const rol = (searchParams.get("rol") ?? "").trim().toLowerCase();
-
-  if (!placa || (rol !== "chofer" && rol !== "ayudante")) {
-    return NextResponse.json(
-      { error: "Parámetros inválidos: se requiere 'placa' y 'rol' (chofer|ayudante)." },
-      { status: 400 }
-    );
-  }
+  const sesion = await getSesion(req);
+  if (!sesion) return noAutorizado();
+  const { placa, rol } = sesion;
 
   const db = supabaseAdmin();
 

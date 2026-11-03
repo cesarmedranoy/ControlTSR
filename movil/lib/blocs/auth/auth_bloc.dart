@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/network/api_client.dart';
+import '../../core/services/location_tracker.dart';
 import '../../data/repositories/auth_repository.dart';
 import 'auth_event.dart';
 import 'auth_state.dart';
@@ -16,6 +17,49 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthVerificarOtp>(_onVerificarOtp);
     on<AuthVolverAInicio>(_onVolver);
     on<AuthCerrarSesion>(_onCerrar);
+    on<AuthReenviarOtp>(_onReenviar);
+    on<AuthSesionExpirada>(_onSesionExpirada);
+    ApiClient.alExpirarSesion = () {
+      if (!isClosed && state.fase == AuthFase.autenticado) {
+        add(const AuthSesionExpirada());
+      }
+    };
+  }
+
+  @override
+  Future<void> close() {
+    ApiClient.alExpirarSesion = null;
+    return super.close();
+  }
+
+  Future<void> _onReenviar(AuthReenviarOtp e, Emitter<AuthState> emit) async {
+    final placa = state.placa, rol = state.rol;
+    if (placa == null || rol == null) return;
+    emit(state.copyWith(cargando: true, error: null, devCodigo: state.devCodigo));
+    try {
+      final dev = await _repo.solicitarOtp(placa: placa, rol: rol);
+      emit(state.copyWith(cargando: false, devCodigo: dev, reenviado: true));
+    } on ApiException catch (ex) {
+      emit(state.copyWith(cargando: false, error: ex.mensaje, devCodigo: state.devCodigo));
+    } catch (_) {
+      emit(state.copyWith(
+        cargando: false,
+        error: 'No se pudo reenviar el código. Revisa tu conexión.',
+        devCodigo: state.devCodigo,
+      ));
+    }
+  }
+
+  Future<void> _onSesionExpirada(
+    AuthSesionExpirada e,
+    Emitter<AuthState> emit,
+  ) async {
+    await LocationTracker.instance.detener();
+    await _repo.olvidarSesionLocal();
+    emit(const AuthState(
+      fase: AuthFase.ingresoPlaca,
+      error: 'Tu sesión fue cerrada. Ingresa de nuevo con un código.',
+    ));
   }
 
   Future<void> _onIniciar(AuthIniciar e, Emitter<AuthState> emit) async {
@@ -85,6 +129,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   }
 
   Future<void> _onCerrar(AuthCerrarSesion e, Emitter<AuthState> emit) async {
+    // Detiene el rastreo GPS por si había un viaje activo (no seguir enviando
+    // con la sesión ya cerrada).
+    await LocationTracker.instance.detener();
     await _repo.cerrarSesion();
     emit(const AuthState(fase: AuthFase.ingresoPlaca));
   }

@@ -1,8 +1,12 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/network/api_client.dart';
 import '../../core/services/connectivity_service.dart';
 import '../../core/services/sync_queue.dart';
+import '../../core/utils/image_utils.dart';
 import '../../data/models/viaje.dart';
 import '../../data/repositories/viaje_repository.dart';
 
@@ -27,17 +31,27 @@ class EnRutaGps extends EnRutaEvent {
   List<Object?> get props => [lat, lng];
 }
 
+/// Siembra la posición y ruta ya rastreadas en segundo plano (al reabrir la
+/// pantalla), para pintarlas al instante sin esperar un nuevo fix GPS.
+class EnRutaSembrar extends EnRutaEvent {
+  final List<Coord> ruta;
+  final Coord? posicion;
+  const EnRutaSembrar(this.ruta, this.posicion);
+  @override
+  List<Object?> get props => [ruta, posicion];
+}
+
 class EnRutaSubirFoto extends EnRutaEvent {
   final String tipo; // 'llenado' | 'conformidad'
-  final String imagenBase64;
+  final Uint8List bytes; // imagen sin comprimir; se comprime en el bloc
   final Map<String, dynamic>? gps; // lat/lng/altitud/velocidad/capturada_at
   const EnRutaSubirFoto({
     required this.tipo,
-    required this.imagenBase64,
+    required this.bytes,
     this.gps,
   });
   @override
-  List<Object?> get props => [tipo, imagenBase64, gps];
+  List<Object?> get props => [tipo, gps];
 }
 
 class EnRutaFinalizar extends EnRutaEvent {
@@ -109,10 +123,6 @@ class EnRutaBloc extends Bloc<EnRutaEvent, EnRutaState> {
   final String _token;
   final int _viajeId;
 
-  // Buffer de puntos GPS pendientes de enviar (se envían en lotes).
-  final List<Map<String, double>> _buffer = [];
-  static const _loteGps = 5;
-
   EnRutaBloc({
     required ViajeRepository repo,
     required String token,
@@ -127,6 +137,7 @@ class EnRutaBloc extends Bloc<EnRutaEvent, EnRutaState> {
         super(const EnRutaState()) {
     on<EnRutaCargar>(_onCargar);
     on<EnRutaGps>(_onGps);
+    on<EnRutaSembrar>(_onSembrar);
     on<EnRutaSubirFoto>(_onSubirFoto);
     on<EnRutaFinalizar>(_onFinalizar);
     on<EnRutaCancelar>(_onCancelar);
@@ -162,29 +173,19 @@ class EnRutaBloc extends Bloc<EnRutaEvent, EnRutaState> {
     }
   }
 
-  Future<void> _onGps(EnRutaGps e, Emitter<EnRutaState> emit) async {
+  // El envío/persistencia de GPS lo maneja LocationTracker (servicio global
+  // que sigue rastreando aunque se salga de esta pantalla). Aquí solo se
+  // actualiza el estado visual del mapa.
+  void _onGps(EnRutaGps e, Emitter<EnRutaState> emit) {
     final pos = (lat: e.lat, lng: e.lng);
     emit(state.copyWith(posicion: pos, ruta: [...state.ruta, pos]));
-    _buffer.add({'lat': e.lat, 'lng': e.lng});
-    if (_buffer.length >= _loteGps) {
-      await _flushGps();
-    }
   }
 
-  Future<void> _flushGps() async {
-    if (_buffer.isEmpty) return;
-    final lote = List<Map<String, double>>.from(_buffer);
-    _buffer.clear();
-    // RF-05: sin conexión, se guarda en la cola para sincronizar después.
-    if (!await _conectividad.estaOnline()) {
-      await _cola.encolar('gps', _viajeId, {'puntos': lote});
-      return;
-    }
-    try {
-      await _repo.enviarGps(_token, viajeId: _viajeId, puntos: lote);
-    } catch (_) {
-      await _cola.encolar('gps', _viajeId, {'puntos': lote});
-    }
+  void _onSembrar(EnRutaSembrar e, Emitter<EnRutaState> emit) {
+    emit(state.copyWith(
+      ruta: e.ruta,
+      posicion: e.posicion ?? state.posicion,
+    ));
   }
 
   Future<void> _onSubirFoto(
@@ -193,11 +194,16 @@ class EnRutaBloc extends Bloc<EnRutaEvent, EnRutaState> {
   ) async {
     emit(state.copyWith(subiendoTipo: e.tipo, error: null, aviso: null));
     final d0 = state.detalle;
+    // Comprime y codifica la foto en un microtask aparte: así el spinner
+    // alcanza a pintarse antes del trabajo pesado (RNF-07). image_picker no
+    // comprime en web, por eso lo hacemos aquí para toda plataforma.
+    final imagenBase64 =
+        await Future(() => base64Encode(comprimirImagen(e.bytes)));
     // RF-05: sin conexión, se encola la foto y se marca de forma optimista.
     if (!await _conectividad.estaOnline()) {
       await _cola.encolar('foto', _viajeId, {
         'tipo': e.tipo,
-        'imagen_base64': e.imagenBase64,
+        'imagen_base64': imagenBase64,
         if (e.gps != null) 'gps': e.gps,
       });
       emit(state.copyWith(
@@ -214,7 +220,7 @@ class EnRutaBloc extends Bloc<EnRutaEvent, EnRutaState> {
         _token,
         viajeId: _viajeId,
         tipo: e.tipo,
-        imagenBase64: e.imagenBase64,
+        imagenBase64: imagenBase64,
         gps: e.gps,
       );
       final d = state.detalle;
@@ -239,7 +245,6 @@ class EnRutaBloc extends Bloc<EnRutaEvent, EnRutaState> {
     Emitter<EnRutaState> emit,
   ) async {
     emit(state.copyWith(status: EnRutaStatus.finalizando, error: null, aviso: null));
-    await _flushGps();
     // RF-05: sin conexión, se encola la finalización (se aplica al sincronizar).
     if (!await _conectividad.estaOnline()) {
       await _cola.encolar('finalizacion', _viajeId, {'justificacion': e.justificacion});

@@ -19,6 +19,9 @@ class AuthState extends Equatable {
   final String? rol;
   final String? devCodigo; // solo en modo desarrollo
 
+  /// Cambia cada vez que se reenvía el código, para avisar al usuario (HU-02).
+  final int reenvios;
+
   // Sesión activa
   final Sesion? sesion;
 
@@ -29,6 +32,7 @@ class AuthState extends Equatable {
     this.placa,
     this.rol,
     this.devCodigo,
+    this.reenvios = 0,
     this.sesion,
   });
 
@@ -39,6 +43,7 @@ class AuthState extends Equatable {
     String? placa,
     String? rol,
     String? devCodigo,
+    bool reenviado = false,
     Sesion? sesion,
   }) {
     return AuthState(
@@ -48,11 +53,12 @@ class AuthState extends Equatable {
       placa: placa ?? this.placa,
       rol: rol ?? this.rol,
       devCodigo: devCodigo,
+      reenvios: reenviado ? reenvios + 1 : reenvios,
       sesion: sesion ?? this.sesion,
     );
   }
 
   @override
   List<Object?> get props =>
-      [fase, cargando, error, placa, rol, devCodigo, sesion];
+      [fase, cargando, error, placa, rol, devCodigo, reenvios, sesion];
 }

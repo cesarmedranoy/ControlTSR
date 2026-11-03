@@ -15,7 +15,7 @@ export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const sesion = getSesion(req);
+  const sesion = await getSesion(req);
   if (!sesion) return noAutorizado();
 
   const { id } = await params;

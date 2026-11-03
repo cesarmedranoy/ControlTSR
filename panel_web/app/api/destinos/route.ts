@@ -10,7 +10,7 @@ import { getSesion, noAutorizado } from "@/lib/sesion";
  * Devuelve los destinos activos del ítem de la cisterna del usuario.
  */
 export async function GET(req: NextRequest) {
-  const sesion = getSesion(req);
+  const sesion = await getSesion(req);
   if (!sesion) return noAutorizado();
 
   const db = supabaseAdmin();

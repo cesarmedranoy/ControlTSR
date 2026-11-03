@@ -4,7 +4,11 @@ Sistema de control y monitoreo de cisternas de agua para **Transportes y Servici
 
 Permite a los choferes/ayudantes registrar viajes, capturar evidencia fotográfica con GPS y operar incluso sin conexión; y al administrador monitorear la flota en tiempo real, descargar reportes y auditar la operación.
 
-> **Estado:** parte móvil ~90% · panel web en modo demo.
+> **Estado:** HU-01 a HU-20 implementadas · prueba integral 29/29 (`scripts/prueba_integral.py`).
+>
+> 📘 [Manual de usuario](docs/manual_usuario.md) · 🛠️ [Manual de sistema](docs/manual_sistema.md) · 🏛️ [Arquitectura, tecnologías y calidad](docs/arquitectura_y_tecnologias.md)
+>
+> Producción completa: `docker compose --profile panel up -d --build` → http://localhost (nginx → panel + API) y http://n8n.localhost.
 
 ---
 
@@ -39,6 +43,7 @@ Permite a los choferes/ayudantes registrar viajes, capturar evidencia fotográfi
 | **Base de datos** | Supabase (PostgreSQL + Storage + Auth) |
 | **Automatización** | n8n (OTP por WhatsApp, disparo de reportes) |
 | **Reportes** | Python (FastAPI + Pillow + python-pptx + staticmap) |
+| **IA** | OpenAI: asistente del panel y lectura de hojas de conformidad |
 
 ---
 
@@ -48,10 +53,16 @@ Permite a los choferes/ayudantes registrar viajes, capturar evidencia fotográfi
 ControlTSR/
 ├── movil/             # App Flutter (chofer / ayudante)
 ├── panel_web/         # Next.js: API + panel administrativo
-├── reportes/          # Servicio Python de reportes PPT
+├── reportes/          # Servicio Python: estampado, PPT y conformidades con IA
 ├── n8n/               # Workflows de n8n (OTP, PPT) + guías
-├── migrations/        # SQL de Supabase (aplicar en orden)
-├── docker-compose.yml # Levanta n8n + reportes
+├── migrations/        # SQL de Supabase (0001-0003; 0004-0006 en panel_web/migrations)
+├── nginx/             # Proxy inverso (única puerta de entrada)
+├── pruebas/k6/        # Prueba de carga y su resultado
+├── scripts/           # Prueba integral, auditoría de seguridad, demo, respaldo/limpieza
+├── docs/              # Manuales y documento de arquitectura
+├── Jenkinsfile        # CI/CD: calidad, SonarQube, despliegue, k6, auditoría
+├── sonar-project.properties
+├── docker-compose.yml # n8n + reportes (+ nginx y panel con --profile panel; SonarQube y Jenkins con --profile calidad)
 └── controltsr_supabase.sql  # Esquema base de la BD
 ```
 
@@ -72,7 +83,7 @@ ControlTSR/
 
 1. Crea un proyecto en [supabase.com](https://supabase.com).
 2. En **SQL Editor**, ejecuta el esquema base `controltsr_supabase.sql`.
-3. Aplica las migraciones de `migrations/` **en orden** (`0001`, `0002`, `0003`, …).
+3. Aplica las migraciones **en orden**: `migrations/0001`–`0003` y luego `panel_web/migrations/0004`–`0006`.
 4. Crea los buckets de **Storage**: `fotos-viajes` (público) y `ppt-reportes` (privado).
 5. Copia tu **Project URL**, **anon key** y **service_role key** (los usarás abajo).
 
@@ -93,7 +104,8 @@ SUPABASE_SERVICE_ROLE_KEY=tu_service_role_key
 JWT_SECRET=una_clave_larga_aleatoria
 OTP_DEV_ECHO=true                       # muestra el código OTP en pantalla (modo demo)
 N8N_OTP_WEBHOOK_URL=http://localhost:5678/webhook/control-tsr-otp
-N8N_VIAJE_COMPLETADO_URL=http://localhost:5678/webhook/viaje-completado
+REPORTES_URL=http://localhost:8000
+OPENAI_API_KEY=sk-...                   # asistente del panel
 ```
 
 Correr:
@@ -146,11 +158,15 @@ docker compose up -d
 - Bloqueo de nuevo viaje si hay uno **en curso**; opción de **cancelar** viaje.
 - Operación **offline** (cola de sincronización con Hive) y modo claro/oscuro.
 
+- GPS en **segundo plano** con aviso fijo "Viaje en curso" (Android) y aviso de viaje pendiente al reabrir.
+
 **Panel admin (web)**
 - Diseño corporativo navy; **actualización en vivo** de la actividad.
-- Flota de cisternas, viajes y evidencias, **mapa en tiempo real** (solo unidades en trayectoria).
-- Sesiones activas, **auditoría** de eventos y contratos.
-- Descarga de **reportes PPT por ítem** (estilo *GPS Map Camera*, 4 fotos por slide).
+- Flota de cisternas y personal, contratos y destinos (CRUD), viajes con filtros y exportación CSV, **mapa en tiempo real**.
+- Sesiones activas (cierre remoto) y **auditoría** con filtros.
+- **Reportes SEDAPAL** por placa y contrato: revisión, corrección con historial de versiones, pendientes, "listo para SEDAPAL" y PPT estilo *GPS Map Camera*.
+- **Conformidades con IA**: lee las hojas escaneadas, propone el llenado de la plantilla `.xlsm`, revisión humana con la hoja al lado y Excel final con trazabilidad IA/persona.
+- **Asistente** que enseña a usar el sistema y consulta datos del día.
 
 ---
 

@@ -20,6 +20,21 @@ class _LoginScreenState extends State<LoginScreen> {
   String _rol = 'chofer';
 
   @override
+  void initState() {
+    super.initState();
+    // Aviso que llega junto con la pantalla (p. ej. sesión cerrada por la oficina).
+    final error = context.read<AuthBloc>().state.error;
+    if (error != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error), backgroundColor: AppColors.error),
+        );
+      });
+    }
+  }
+
+  @override
   void dispose() {
     _placaCtrl.dispose();
     super.dispose();
