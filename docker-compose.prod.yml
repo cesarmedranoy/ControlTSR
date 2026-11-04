@@ -1,0 +1,35 @@
+# Producción en un VPS: HTTPS con Let's Encrypt y sin el editor de n8n publicado.
+#
+#   1. Certificado (una vez, con el puerto 80 libre):
+#        docker run --rm -p 80:80 -v controltsr_certs:/etc/letsencrypt certbot/certbot certonly \
+#          --standalone -d <dominio> [-d <otro>] --agree-tos -m <correo> -n
+#   2. docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile panel up -d --build
+#   3. Renovación (cada 60-90 días):
+#        docker compose -f docker-compose.yml -f docker-compose.prod.yml run --rm certbot renew
+#        docker exec nginx nginx -s reload
+services:
+  nginx:
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - DOMINIO=${DOMINIO:?Define DOMINIO en .env}
+      - DOMINIOS_EXTRA=${DOMINIOS_EXTRA:-}
+    volumes: !override
+      - ./nginx/templates-prod:/etc/nginx/templates:ro
+      - certs:/etc/letsencrypt:ro
+      - certbot_www:/var/www/certbot:ro
+
+  certbot:
+    image: certbot/certbot:latest
+    profiles: ["certbot"]
+    volumes:
+      - certs:/etc/letsencrypt
+      - certbot_www:/var/www/certbot
+    entrypoint: ["certbot"]
+    command: ["renew", "--webroot", "-w", "/var/www/certbot"]
+
+volumes:
+  certs:
+    name: controltsr_certs
+  certbot_www:
