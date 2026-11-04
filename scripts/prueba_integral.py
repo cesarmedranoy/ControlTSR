@@ -85,7 +85,7 @@ def main():
         ok("Panel responde", requests.get(f"{PANEL}/login", timeout=60).status_code == 200)
         ok("Servicio de reportes responde", requests.get(f"{REPORTES}/cola", timeout=30).status_code == 200)
 
-        seccion("2. Seguridad y acceso al panel (HU-19)")
+        seccion("2. Seguridad y acceso al panel")
         ok("Sin sesión no se accede a la API de la app", api("GET", "/api/perfil").status_code == 401)
         ok("Sin sesión no se accede a la API del panel", api("GET", "/api/admin/mapa").status_code == 401)
         r = admin.post(f"{PANEL}/api/admin/login", json={"email": email, "password": "incorrecta"}, timeout=60)
@@ -115,7 +115,7 @@ def main():
         r = api("GET", "/api/perfil", token)
         ok("Perfil de la sesión", r.status_code == 200 and r.json().get("placa", placa) == placa)
 
-        seccion("4. Registro del viaje (HU-04, HU-05, HU-06)")
+        seccion("4. Registro del viaje (HU-05)")
         prefill = api("GET", "/api/viajes/nuevo", token).json()
         destinos = api("GET", "/api/destinos", token).json().get("destinos", [])
         ok("Datos del nuevo viaje se llenan solos", prefill.get("numero_viaje") and prefill.get("fecha"),
@@ -136,7 +136,7 @@ def main():
         mapa = admin.get(f"{PANEL}/api/admin/mapa", timeout=60).json()
         ok("La cisterna aparece en el mapa en vivo", any(c["placa"] == placa for c in mapa.get("camiones", [])))
 
-        seccion("6. Fotos de evidencia (HU-09, HU-10)")
+        seccion("6. Fotos de evidencia (HU-06)")
         lat, lng = RUTA[0]
         r = api("POST", f"/api/viajes/{viaje_id}/foto", token, json={
             "tipo": "llenado", "imagen_base64": base64.b64encode(foto("PRUEBA LLENADO")).decode(),
@@ -152,7 +152,7 @@ def main():
         ok("Foto de la hoja de conformidad", r.status_code == 200, r.text[:120] if r.status_code != 200 else "")
         ok("Inicio de la app muestra los datos del día", api("GET", "/api/home", token).status_code == 200)
 
-        seccion("7. Fin del viaje y foto estampada (HU-11, HU-12)")
+        seccion("7. Fin del viaje y foto estampada en el reporte (HU-06, HU-09, HU-12)")
         r = api("POST", f"/api/viajes/{viaje_id}/finalizar", token, json={})
         ok("Viaje finalizado", r.status_code == 200, r.text[:120] if r.status_code != 200 else "")
         estampada = None
@@ -169,7 +169,7 @@ def main():
         ok("Historial del día incluye el viaje",
            any(v["id"] == viaje_id and v["estado"] == "completado" for v in historial.get("viajes", [])))
 
-        seccion("8. Reportes en el panel (HU-13, HU-14, HU-15)")
+        seccion("8. Reportes en el panel (HU-08, HU-10, HU-11)")
         item, fecha = viaje.get("item") or prefill.get("item") or 9, prefill.get("fecha")
         r = admin.get(f"{PANEL}/api/admin/reportes", params={"item": item, "dia": fecha}, timeout=180)
         ppt_ok = r.status_code == 200 and zipfile.is_zipfile(io.BytesIO(r.content))

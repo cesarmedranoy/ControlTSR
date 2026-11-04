@@ -7,12 +7,15 @@ import { Card, CardHeader, Badge, EmptyState, BOTON, CAMPO, Campo } from "../ui"
 import { FileTextIcon, PlusIcon, ChevronRightIcon } from "../icons";
 import { fechaCorta, fechaHora } from "../formato";
 import { API, EN_PROCESO, ESTADO, Lote } from "./tipos";
+import SelectorArchivos from "./selector-archivos";
 
 export default function ListaLotes() {
   const router = useRouter();
   const [lotes, setLotes] = useState<Lote[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [subiendo, setSubiendo] = useState(false);
+  const [plantilla, setPlantilla] = useState<File[]>([]);
+  const [hojas, setHojas] = useState<File[]>([]);
 
   const cargar = useCallback(async () => {
     try {
@@ -44,9 +47,12 @@ export default function ListaLotes() {
   async function subir(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
-    const fd = new FormData(e.currentTarget);
-    if (!(fd.get("plantilla") as File)?.size) return setError("Selecciona la plantilla .xlsm.");
-    if (!fd.getAll("archivos").some((f) => (f as File).size)) return setError("Selecciona al menos un PDF o foto.");
+    if (!plantilla.length) return setError("Selecciona la plantilla .xlsm.");
+    if (!hojas.length) return setError("Selecciona al menos un PDF o foto.");
+    const fd = new FormData();
+    fd.set("fecha", String(new FormData(e.currentTarget).get("fecha") ?? ""));
+    fd.set("plantilla", plantilla[0]);
+    for (const f of hojas) fd.append("archivos", f);
     setSubiendo(true);
     try {
       const r = await fetch(API, { method: "POST", body: fd });
@@ -74,19 +80,21 @@ export default function ListaLotes() {
           <Campo label="Fecha de las hojas">
             <input type="date" name="fecha" required defaultValue={hoy} max={hoy} className={CAMPO} />
           </Campo>
-          <Campo label="Plantilla (.xlsm)" ayuda="La última versión de la plantilla con la base de beneficiarios.">
-            <input type="file" name="plantilla" accept=".xlsm" required className={`${CAMPO} py-1.5`} />
-          </Campo>
-          <Campo label="Hojas escaneadas" ayuda="Uno o varios PDF o fotos (JPG/PNG), en orden.">
-            <input
-              type="file"
-              name="archivos"
-              accept=".pdf,.jpg,.jpeg,.png"
-              multiple
-              required
-              className={`${CAMPO} py-1.5`}
-            />
-          </Campo>
+          <SelectorArchivos
+            titulo="Plantilla (.xlsm)"
+            ayuda="La última versión de la plantilla con la base de beneficiarios."
+            aceptar={["xlsm"]}
+            archivos={plantilla}
+            onCambio={setPlantilla}
+          />
+          <SelectorArchivos
+            titulo="Hojas escaneadas"
+            ayuda="Uno o varios PDF o fotos (JPG/PNG), en orden."
+            aceptar={["pdf", "jpg", "jpeg", "png"]}
+            multiple
+            archivos={hojas}
+            onCambio={setHojas}
+          />
           <button type="submit" disabled={subiendo} className={`${BOTON.primario} w-full`}>
             {subiendo ? "Subiendo…" : "Subir y leer con IA"}
           </button>
