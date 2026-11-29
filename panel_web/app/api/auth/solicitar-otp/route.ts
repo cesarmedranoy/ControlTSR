@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
+import { verificarTurnstile, ipDelCliente, MENSAJE_TURNSTILE } from "@/lib/turnstile";
 import {
   generarCodigo,
+  esTelefonoDemo,
+  codigoDemo,
   estaBloqueado,
   enviarOtpWhatsApp,
   haySesionActiva,
@@ -28,11 +31,16 @@ const RESPUESTA_GENERICA = {
 };
 
 export async function POST(req: NextRequest) {
-  let body: { placa?: string; rol?: string };
+  let body: { placa?: string; rol?: string; turnstile_token?: string };
   try {
     body = await req.json();
   } catch {
     return NextResponse.json({ error: "Cuerpo JSON inválido." }, { status: 400 });
+  }
+
+  // Anti-bots (Cloudflare Turnstile): antes de tocar la base de datos.
+  if (!(await verificarTurnstile(body.turnstile_token, ipDelCliente(req)))) {
+    return NextResponse.json({ error: MENSAJE_TURNSTILE }, { status: 400 });
   }
 
   const placa = (body.placa ?? "").trim().toUpperCase();
@@ -73,7 +81,8 @@ export async function POST(req: NextRequest) {
   }
 
   // Generamos y guardamos el OTP (un solo activo por placa+rol).
-  const codigo = generarCodigo();
+  const demo = esTelefonoDemo(persona.telefono);
+  const codigo = demo ? codigoDemo() : generarCodigo();
   const expira_at = new Date(Date.now() + OTP_TTL_MIN * 60_000).toISOString();
 
   const { error: errUpsert } = await db
@@ -89,13 +98,16 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(RESPUESTA_GENERICA);
   }
 
-  await enviarOtpWhatsApp({
-    telefono: persona.telefono,
-    codigo,
-    nombre: persona.nombre,
-    placa,
-    rol,
-  });
+  // Números de prueba: no se envía nada, el código es el fijo de demostración.
+  if (!demo) {
+    await enviarOtpWhatsApp({
+      telefono: persona.telefono,
+      codigo,
+      nombre: persona.nombre,
+      placa,
+      rol,
+    });
+  }
 
   // Modo desarrollo: devolvemos el código para poder probar sin WhatsApp.
   if (process.env.OTP_DEV_ECHO === "true") {

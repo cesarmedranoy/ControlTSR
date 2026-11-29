@@ -15,9 +15,15 @@ class AuthIniciar extends AuthEvent {
 class AuthSolicitarOtp extends AuthEvent {
   final String placa;
   final String rol;
-  const AuthSolicitarOtp({required this.placa, required this.rol});
+  /// Token de Cloudflare Turnstile (null si está desactivado).
+  final String? turnstileToken;
+  const AuthSolicitarOtp({
+    required this.placa,
+    required this.rol,
+    this.turnstileToken,
+  });
   @override
-  List<Object?> get props => [placa, rol];
+  List<Object?> get props => [placa, rol, turnstileToken];
 }
 
 /// Paso 2: verificar el código recibido.
@@ -30,7 +36,11 @@ class AuthVerificarOtp extends AuthEvent {
 
 /// Pedir un código nuevo para la misma placa y rol (HU-02).
 class AuthReenviarOtp extends AuthEvent {
-  const AuthReenviarOtp();
+  /// Token nuevo de Turnstile (es de un solo uso).
+  final String? turnstileToken;
+  const AuthReenviarOtp({this.turnstileToken});
+  @override
+  List<Object?> get props => [turnstileToken];
 }
 
 /// El backend rechazó la sesión (cerrada desde la oficina o expirada).

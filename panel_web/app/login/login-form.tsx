@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { MailIcon, LockIcon, EyeIcon, EyeOffIcon, ArrowRightIcon } from "../(panel)/icons";
+import Turnstile from "./turnstile";
 
 const INPUT =
   "w-full rounded-lg border border-line bg-white py-2.5 pl-10 pr-3.5 text-sm text-ink shadow-card outline-none transition placeholder:text-faint focus:border-brand focus:ring-4 focus:ring-brand/10";
@@ -14,6 +15,10 @@ export default function LoginForm() {
   const [verPassword, setVerPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
+  // Cloudflare Turnstile (anti-bots). Si no hay site key, no se exige.
+  const exigeTurnstile = !!process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+  const [tsToken, setTsToken] = useState<string | null>(null);
+  const [tsReset, setTsReset] = useState(0);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -23,17 +28,19 @@ export default function LoginForm() {
       const res = await fetch("/api/admin/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, turnstile_token: tsToken }),
       });
       const data = await res.json();
       if (!res.ok) {
         setError(data.error ?? "No se pudo iniciar sesión.");
+        setTsReset((n) => n + 1); // el token es de un solo uso
         return;
       }
       router.push("/");
       router.refresh();
     } catch {
       setError("Error de conexión.");
+      setTsReset((n) => n + 1);
     } finally {
       setCargando(false);
     }
@@ -99,9 +106,10 @@ export default function LoginForm() {
           </button>
         </div>
       </div>
+      <Turnstile onToken={setTsToken} resetKey={tsReset} />
       <button
         type="submit"
-        disabled={cargando}
+        disabled={cargando || (exigeTurnstile && !tsToken)}
         className="flex w-full items-center justify-center gap-2 rounded-lg bg-navy py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-navy-soft disabled:cursor-not-allowed disabled:opacity-60"
       >
         {cargando ? (

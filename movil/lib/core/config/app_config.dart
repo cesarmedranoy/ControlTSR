@@ -18,6 +18,17 @@ class AppConfig {
     defaultValue: 'http://localhost:3000',
   );
 
+  /// Cloudflare Turnstile (anti-bots). Vacío = desactivado.
+  ///   --dart-define=TURNSTILE_SITE_KEY=0x4AAAA...
+  ///   --dart-define=TURNSTILE_BASE_URL=https://tu-dominio.com  (debe estar en
+  ///   los dominios permitidos del widget en Cloudflare)
+  static const String turnstileSiteKey =
+      String.fromEnvironment("TURNSTILE_SITE_KEY", defaultValue: "");
+  static const String turnstileBaseUrl = String.fromEnvironment(
+    "TURNSTILE_BASE_URL",
+    defaultValue: "https://localhost",
+  );
+
   /// Sesión de desarrollo mientras el login (RF-01) no esté integrado.
   /// Una vez exista el login, estos valores saldrán del JWT de la sesión.
   static const String placaDev = String.fromEnvironment(

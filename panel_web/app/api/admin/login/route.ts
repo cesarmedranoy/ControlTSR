@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { firmarAdmin, COOKIE_ADMIN } from "@/lib/admin-auth";
+import { verificarTurnstile, ipDelCliente, MENSAJE_TURNSTILE } from "@/lib/turnstile";
 
 /**
  * Login del administrador del panel web.
@@ -10,11 +11,16 @@ import { firmarAdmin, COOKIE_ADMIN } from "@/lib/admin-auth";
  * la tabla administradores (activo). Si todo bien, emite la cookie de sesión.
  */
 export async function POST(req: NextRequest) {
-  let body: { email?: string; password?: string };
+  let body: { email?: string; password?: string; turnstile_token?: string };
   try {
     body = await req.json();
   } catch {
     return NextResponse.json({ error: "Cuerpo inválido." }, { status: 400 });
+  }
+
+  // Anti-bots (Cloudflare Turnstile): antes de consultar Supabase Auth.
+  if (!(await verificarTurnstile(body.turnstile_token, ipDelCliente(req)))) {
+    return NextResponse.json({ error: MENSAJE_TURNSTILE }, { status: 400 });
   }
 
   const email = (body.email ?? "").trim().toLowerCase();

@@ -8,6 +8,7 @@ import '../../../core/theme/ui.dart';
 import '../../../blocs/auth/auth_bloc.dart';
 import '../../../blocs/auth/auth_event.dart';
 import '../../../blocs/auth/auth_state.dart';
+import '../../widgets/turnstile_gate.dart';
 
 /// RF-01 — Paso 1: ingresar placa y rol para recibir el OTP.
 class LoginScreen extends StatefulWidget {
@@ -41,7 +42,7 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _solicitar() {
+  Future<void> _solicitar() async {
     final placa = _placaCtrl.text.trim().toUpperCase();
     if (placa.length < 6) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -49,7 +50,13 @@ class _LoginScreenState extends State<LoginScreen> {
       );
       return;
     }
-    context.read<AuthBloc>().add(AuthSolicitarOtp(placa: placa, rol: _rol));
+    // Cloudflare Turnstile: si está activo, hay que resolver el desafío.
+    final token = await TurnstileGate.obtenerToken(context);
+    if (!mounted) return;
+    if (TurnstileGate.activo && token == null) return;
+    context
+        .read<AuthBloc>()
+        .add(AuthSolicitarOtp(placa: placa, rol: _rol, turnstileToken: token));
   }
 
   @override

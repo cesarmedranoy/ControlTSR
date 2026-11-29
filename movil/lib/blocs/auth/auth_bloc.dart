@@ -37,7 +37,11 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     if (placa == null || rol == null) return;
     emit(state.copyWith(cargando: true, error: null, devCodigo: state.devCodigo));
     try {
-      final dev = await _repo.solicitarOtp(placa: placa, rol: rol);
+      final dev = await _repo.solicitarOtp(
+        placa: placa,
+        rol: rol,
+        turnstileToken: e.turnstileToken,
+      );
       emit(state.copyWith(cargando: false, devCodigo: dev, reenviado: true));
     } on ApiException catch (ex) {
       emit(state.copyWith(cargando: false, error: ex.mensaje, devCodigo: state.devCodigo));
@@ -77,7 +81,11 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   ) async {
     emit(state.copyWith(cargando: true, error: null));
     try {
-      final dev = await _repo.solicitarOtp(placa: e.placa, rol: e.rol);
+      final dev = await _repo.solicitarOtp(
+        placa: e.placa,
+        rol: e.rol,
+        turnstileToken: e.turnstileToken,
+      );
       emit(state.copyWith(
         cargando: false,
         fase: AuthFase.ingresoOtp,

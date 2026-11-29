@@ -13,10 +13,15 @@ class AuthRepository {
 
   /// Paso 1: pide el envío del OTP por WhatsApp.
   /// Devuelve el código solo en modo desarrollo (dev_codigo), si el backend lo expone.
-  Future<String?> solicitarOtp({required String placa, required String rol}) async {
+  Future<String?> solicitarOtp({
+    required String placa,
+    required String rol,
+    String? turnstileToken,
+  }) async {
     final json = await _api.postJson('/api/auth/solicitar-otp', {
       'placa': placa,
       'rol': rol,
+      'turnstile_token': ?turnstileToken,
     });
     return json['dev_codigo'] as String?;
   }

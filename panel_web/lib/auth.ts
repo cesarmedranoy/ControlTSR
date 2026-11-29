@@ -6,6 +6,29 @@ export function generarCodigo(): string {
   return String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
 }
 
+/**
+ * Números de prueba (demo / expo): no se envía nada por WhatsApp y el código
+ * es siempre OTP_DEMO_CODIGO. Se configuran en .env.local:
+ *   OTP_DEMO_TELEFONOS=+51XXXXXXXXX,+51YYYYYYYYY
+ *   OTP_DEMO_CODIGO=123456
+ * Dejar OTP_DEMO_TELEFONOS vacío en producción.
+ */
+const soloDigitos = (t: string) => t.replace(/\D/g, "");
+
+export function esTelefonoDemo(telefono: string | null | undefined): boolean {
+  if (!telefono) return false;
+  const lista = (process.env.OTP_DEMO_TELEFONOS ?? "")
+    .split(",")
+    .map(soloDigitos)
+    .filter(Boolean);
+  return lista.includes(soloDigitos(telefono));
+}
+
+export function codigoDemo(): string {
+  const c = (process.env.OTP_DEMO_CODIGO ?? "").trim();
+  return /^\d{6}$/.test(c) ? c : "123456";
+}
+
 export const OTP_TTL_MIN = 5; // vigencia del código
 export const MAX_FALLOS = 3; // RNF-02
 export const BLOQUEO_MIN = 60; // RNF-02: bloqueo de 1 hora

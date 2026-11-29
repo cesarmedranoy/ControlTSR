@@ -9,6 +9,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../blocs/auth/auth_bloc.dart';
 import '../../../blocs/auth/auth_event.dart';
 import '../../../blocs/auth/auth_state.dart';
+import '../../widgets/turnstile_gate.dart';
 
 /// RF-01 / HU-02 — Paso 2: ingresar el código de 6 dígitos recibido por WhatsApp.
 class OtpScreen extends StatefulWidget {
@@ -62,9 +63,12 @@ class _OtpScreenState extends State<OtpScreen> {
     context.read<AuthBloc>().add(AuthVerificarOtp(codigo));
   }
 
-  void _reenviar() {
+  Future<void> _reenviar() async {
+    final token = await TurnstileGate.obtenerToken(context);
+    if (!mounted) return;
+    if (TurnstileGate.activo && token == null) return;
     _codigoCtrl.clear();
-    context.read<AuthBloc>().add(const AuthReenviarOtp());
+    context.read<AuthBloc>().add(AuthReenviarOtp(turnstileToken: token));
     _iniciarEspera();
   }
 
