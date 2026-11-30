@@ -159,6 +159,26 @@ def _ajustar(texto, fuente, ancho):
     return texto + "…"
 
 
+def descargar_foto(url):
+    """Baja la foto original. Si no existe en Storage (p. ej. la app no llegó a
+    subirla) o no es una imagen, responde 400 con un mensaje para el panel."""
+    try:
+        r = requests.get(url, timeout=60)
+    except requests.RequestException as e:
+        raise HTTPException(502, f"No se pudo descargar la foto: {e}")
+    if r.status_code in (400, 404):
+        raise HTTPException(
+            400, "La foto de llenado no está en el almacenamiento (la app no llegó a "
+                 "subirla). Usa “Reemplazar foto” para cargarla.")
+    if r.status_code != 200:
+        raise HTTPException(502, f"No se pudo descargar la foto (HTTP {r.status_code}).")
+    try:
+        Image.open(io.BytesIO(r.content)).verify()
+    except Exception:
+        raise HTTPException(400, "El archivo no es una imagen válida (usa JPG o PNG).")
+    return r.content
+
+
 def estampar(foto_bytes, meta):
     """Estampa la foto al estilo GPS Map Camera."""
     img = Image.open(io.BytesIO(foto_bytes)).convert("RGB")
@@ -327,7 +347,7 @@ def _registrar_error(viaje_id, intentos, detalle):
 threading.Thread(target=_trabajador_cola, daemon=True, name="cola-reportes").start()
 
 
-def _procesar(viaje_id):
+def _procesar(viaje_id, foto_url=None):
     # 1. Viaje
     v = _rest(
         f"viajes?id=eq.{viaje_id}"
@@ -335,7 +355,7 @@ def _procesar(viaje_id):
     if not v:
         raise HTTPException(404, "Viaje no encontrado")
     v = v[0]
-    foto_url = (v.get("foto_llenado_url") or "").strip()
+    foto_url = (foto_url or v.get("foto_llenado_url") or "").strip()
     if not foto_url:
         raise HTTPException(400, "El viaje no tiene foto de llenado")
 
@@ -369,9 +389,7 @@ def _procesar(viaje_id):
         meta["indice"] = seq.json() if seq.status_code == 200 else None
 
     # 5. Estampar y subir.
-    descarga = requests.get(foto_url, timeout=60)
-    descarga.raise_for_status()
-    estampada = estampar(descarga.content, meta)
+    estampada = estampar(descargar_foto(foto_url), meta)
     path = f"estampadas/item{v['item']}/{viaje_id}_{int(time.time())}.jpg"
     url_est = storage_put(BUCKET_FOTOS, path, estampada, "image/jpeg")
     cache_put(_clave(url_est), estampada)  # caché local para reconstruir rápido
@@ -571,11 +589,11 @@ def reestampar(ref: Reestampado):
 
     filas = _rest(f"fotos_reporte?viaje_id=eq.{ref.viaje_id}&select=*").json()
     if not filas:
-        _procesar(ref.viaje_id)
+        _procesar(ref.viaje_id, foto_url=ref.url_original)
         filas = _rest(f"fotos_reporte?viaje_id=eq.{ref.viaje_id}&select=*").json()
         if not filas:
             raise HTTPException(500, "No se pudo crear la página del viaje")
-        sin_cambios = not any([ref.url_original, ref.direccion, ref.distrito,
+        sin_cambios = not any([ref.direccion, ref.distrito,
                                ref.provincia, ref.capturada_at])
         if sin_cambios:
             return filas[0]
@@ -589,9 +607,7 @@ def reestampar(ref: Reestampado):
     if not url_original:
         raise HTTPException(400, "La página no tiene foto original")
 
-    descarga = requests.get(url_original, timeout=60)
-    descarga.raise_for_status()
-    estampada = estampar(descarga.content, meta)
+    estampada = estampar(descargar_foto(url_original), meta)
     path = f"estampadas/item{meta['item']}/{ref.viaje_id}_{int(time.time())}.jpg"
     url_est = storage_put(BUCKET_FOTOS, path, estampada, "image/jpeg")
     cache_put(_clave(url_est), estampada)
