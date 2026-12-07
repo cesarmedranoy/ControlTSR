@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:movil/core/theme/app_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -82,7 +83,7 @@ class _OtpScreenState extends State<OtpScreen> {
         elevation: 0,
         foregroundColor: pal.text,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: const Icon(AppIcons.atras),
           onPressed: () => context.read<AuthBloc>().add(const AuthVolverAInicio()),
         ),
       ),
@@ -113,13 +114,13 @@ class _OtpScreenState extends State<OtpScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const SizedBox(height: 12),
-                  Icon(Icons.sms, size: 56, color: pal.brand),
+                  Icon(AppIcons.whatsapp, size: 56, color: pal.brand),
                   const SizedBox(height: 20),
                   Text(
                     'Verifica tu código',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                        fontSize: 26,
+                        fontSize: 29,
                         fontWeight: FontWeight.w900,
                         color: pal.text),
                   ),
@@ -128,7 +129,7 @@ class _OtpScreenState extends State<OtpScreen> {
                     'Enviamos un código a tu WhatsApp para la placa '
                     '${state.placa ?? ''} (${state.rol ?? ''}). Vence en 5 minutos.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: pal.textSec, fontSize: 15),
+                    style: TextStyle(color: pal.textSec, fontSize: 18),
                   ),
                   const SizedBox(height: 32),
                   _CasillasCodigo(
@@ -174,7 +175,7 @@ class _OtpScreenState extends State<OtpScreen> {
                   const SizedBox(height: 12),
                   TextButton.icon(
                     onPressed: _segundos > 0 || state.cargando ? null : _reenviar,
-                    icon: const Icon(Icons.refresh, size: 18),
+                    icon: const Icon(AppIcons.recargar, size: 18),
                     label: Text(_segundos > 0
                         ? 'Reenviar código en $_segundos s'
                         : 'Reenviar código'),
@@ -240,7 +241,7 @@ class _CasillasCodigo extends StatelessWidget {
                 child: Text(
                   lleno ? texto[i] : '',
                   style: TextStyle(
-                    fontSize: 26,
+                    fontSize: 29,
                     fontWeight: FontWeight.w800,
                     color: pal.text,
                   ),

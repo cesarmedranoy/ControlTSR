@@ -72,7 +72,7 @@ class _BotonGotitaState extends State<BotonGotita> {
                   border: Border.all(color: AppColors.cardBorder),
                 ),
                 child: const Text('¿Te ayudo?',
-                    style: TextStyle(color: AppColors.navy, fontWeight: FontWeight.w700, fontSize: 12)),
+                    style: TextStyle(color: AppColors.navy, fontWeight: FontWeight.w700, fontSize: 15)),
               ),
             ),
             Gotita(estado: _saludando ? EstadoGotita.saludando : EstadoGotita.reposo, size: 60),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:movil/core/theme/app_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -131,7 +132,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ],
                       ),
                       style: TextStyle(
-                        fontSize: 30,
+                        fontSize: 32,
                         fontWeight: FontWeight.w900,
                         letterSpacing: -0.5,
                       ),
@@ -141,7 +142,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       'Transportes y Servicios Rafael',
                       style: TextStyle(
                         color: Color(0xFFB9C2D6),
-                        fontSize: 13.5,
+                        fontSize: 16.5,
                       ),
                     ),
                   ],
@@ -160,7 +161,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         Text(
                           'Ingresa a tu cuenta',
                           style: TextStyle(
-                            fontSize: 19,
+                            fontSize: 22,
                             fontWeight: FontWeight.w800,
                             color: pal.text,
                           ),
@@ -168,7 +169,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         const SizedBox(height: 4),
                         Text(
                           'Usa la placa de tu cisterna y elige tu rol.',
-                          style: TextStyle(color: pal.textSec, fontSize: 13.5),
+                          style: TextStyle(color: pal.textSec, fontSize: 16.5),
                         ),
                         const SizedBox(height: 20),
                         ..._formulario(pal),
@@ -188,7 +189,7 @@ class _LoginScreenState extends State<LoginScreen> {
     return [
       const Text(
         'Placa',
-        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
       ),
       const SizedBox(height: 8),
       TextField(
@@ -199,7 +200,7 @@ class _LoginScreenState extends State<LoginScreen> {
           LengthLimitingTextInputFormatter(7),
         ],
         style: const TextStyle(
-          fontSize: 24,
+          fontSize: 27,
           fontWeight: FontWeight.w800,
           letterSpacing: 4,
         ),
@@ -227,14 +228,14 @@ class _LoginScreenState extends State<LoginScreen> {
       const SizedBox(height: 24),
       const Text(
         'Soy',
-        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
       ),
       const SizedBox(height: 8),
       Row(
         children: [
-          _rolBtn('chofer', 'Chofer', Icons.airline_seat_recline_normal),
+          _rolBtn('chofer', 'Chofer', AppIcons.chofer),
           const SizedBox(width: 12),
-          _rolBtn('ayudante', 'Ayudante', Icons.people),
+          _rolBtn('ayudante', 'Ayudante', AppIcons.ayudante),
         ],
       ),
       const SizedBox(height: 24),
@@ -259,13 +260,13 @@ class _LoginScreenState extends State<LoginScreen> {
       Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.lock_outline, size: 14, color: pal.textMuted),
+          Icon(AppIcons.candado, size: 14, color: pal.textMuted),
           const SizedBox(width: 5),
           Flexible(
             child: Text(
               'Te enviaremos un código de un solo uso a tu WhatsApp.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: pal.textMuted, fontSize: 12.5),
+              style: TextStyle(color: pal.textMuted, fontSize: 15.5),
             ),
           ),
         ],

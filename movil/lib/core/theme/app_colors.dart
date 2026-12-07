@@ -5,15 +5,16 @@ import 'package:flutter/material.dart';
 class AppColors {
   AppColors._();
 
-  static const Color primary = Color(0xFF3B5BDB);
+  static const Color primary = Color(0xFF2F6FED); // azul de acción (igual al panel web)
   static const Color primaryDark = Color(0xFF2D46B0);
   static const Color primaryLight = Color(0xFF5E78E2);
 
   static const Color accent = Color(0xFFF26522);
 
   // Paleta corporativa (navy)
-  static const Color navy = Color(0xFF1B2A4A);
+  static const Color navy = Color(0xFF1B2A4A); // azul marino de la marca (como el panel web)
   static const Color navySoft = Color(0xFF27395E);
+  static const Color agua = Color(0xFF0891B2); // celeste: agua y origen
   static const Color cardBorder = Color(0xFFE9EBF0);
 
   static const Color background = Color(0xFFF6F7F9);

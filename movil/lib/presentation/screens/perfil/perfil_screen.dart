@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:movil/core/theme/app_icons.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -42,7 +43,7 @@ class PerfilScreen extends StatelessWidget {
               ),
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 150),
                   children: [
                     _Cabecera(perfil: perfil),
                     const SizedBox(height: 22),
@@ -65,19 +66,19 @@ class PerfilScreen extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(vertical: 4),
                       child: Column(children: const [
                         _Fila(
-                            icon: Icons.location_on,
+                            icon: AppIcons.destino,
                             titulo: 'Ubicación (GPS)',
                             sub: 'Seguimiento en ruta',
                             chevron: true),
                         _Sep(),
                         _Fila(
-                            icon: Icons.photo_camera,
+                            icon: AppIcons.camara,
                             titulo: 'Cámara',
                             sub: 'Fotos de llenado y conformidad',
                             chevron: true),
                         _Sep(),
                         _Fila(
-                            icon: Icons.notifications,
+                            icon: AppIcons.avisos,
                             titulo: 'Notificaciones',
                             sub: 'Avisos del personal',
                             chevron: true),
@@ -90,7 +91,7 @@ class PerfilScreen extends StatelessWidget {
                     AppCard(
                       padding: EdgeInsets.zero,
                       child: _Fila(
-                        icon: Icons.logout,
+                        icon: AppIcons.salir,
                         titulo: 'Cerrar sesión',
                         color: AppColors.error,
                         onTap: () => _confirmar(context),
@@ -99,7 +100,7 @@ class PerfilScreen extends StatelessWidget {
                     const SizedBox(height: 18),
                     Center(
                       child: Text('ControlTSR v1.0.0',
-                          style: TextStyle(color: pal.textMuted, fontSize: 12)),
+                          style: TextStyle(color: pal.textMuted, fontSize: 15)),
                     ),
                   ],
                 ),
@@ -153,7 +154,7 @@ class _Apariencia extends StatelessWidget {
                 decoration: BoxDecoration(
                     color: pal.brand.withValues(alpha: 0.10),
                     borderRadius: BorderRadius.circular(9)),
-                child: Icon(oscuro ? Icons.dark_mode : Icons.light_mode,
+                child: Icon(oscuro ? AppIcons.modoOscuro : AppIcons.modoClaro,
                     color: pal.brand, size: 19),
               ),
               const SizedBox(width: 12),
@@ -161,7 +162,7 @@ class _Apariencia extends StatelessWidget {
                 child: Text('Modo oscuro',
                     style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        fontSize: 15,
+                        fontSize: 18,
                         color: pal.text)),
               ),
               Switch(
@@ -207,7 +208,7 @@ class _Cabecera extends StatelessWidget {
             child: Text(_ini,
                 style: TextStyle(
                     color: pal.card,
-                    fontSize: 22,
+                    fontSize: 25,
                     fontWeight: FontWeight.w700)),
           ),
           const SizedBox(width: 16),
@@ -217,12 +218,12 @@ class _Cabecera extends StatelessWidget {
               children: [
                 Text(perfil.usuario.nombre,
                     style: TextStyle(
-                        fontSize: 20,
+                        fontSize: 23,
                         fontWeight: FontWeight.w700,
                         color: pal.text)),
                 const SizedBox(height: 2),
                 Text('${perfil.usuario.rolLabel} · ${perfil.placa}',
-                    style: TextStyle(color: pal.textSec, fontSize: 14)),
+                    style: TextStyle(color: pal.textSec, fontSize: 17)),
                 const SizedBox(height: 8),
                 Row(children: [
                   _Tag('Ítem ${perfil.item}'),
@@ -253,7 +254,7 @@ class _Tag extends StatelessWidget {
           borderRadius: BorderRadius.circular(8)),
       child: Text(texto,
           style: TextStyle(
-              color: pal.brand, fontWeight: FontWeight.w700, fontSize: 12)),
+              color: pal.brand, fontWeight: FontWeight.w700, fontSize: 15)),
     );
   }
 }
@@ -280,28 +281,33 @@ class _ToggleEstado extends StatelessWidget {
                 onTap: cargando ? null : () => onCambiar(e),
                 child: Container(
                   margin: const EdgeInsets.symmetric(horizontal: 3),
-                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
                   decoration: BoxDecoration(
                     color: sel ? c : Colors.transparent,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(14),
                     border:
-                        Border.all(color: sel ? c : pal.border, width: 1.4),
+                        Border.all(color: sel ? c : pal.border, width: 1.6),
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  // Ícono arriba y texto abajo: entra completo con letra grande.
+                  child: Column(
                     children: [
                       Icon(
                           e == EstadoCisterna.operacion
-                              ? Icons.check_circle
-                              : Icons.build,
-                          size: 18,
+                              ? AppIcons.ok
+                              : AppIcons.mantenimiento,
+                          size: 26,
                           color: sel ? Colors.white : c),
-                      const SizedBox(width: 6),
-                      Text(e.label,
-                          style: TextStyle(
-                              color: sel ? Colors.white : pal.text,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13)),
+                      const SizedBox(height: 4),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(e.label,
+                            maxLines: 1,
+                            style: TextStyle(
+                                color: sel ? Colors.white : pal.text,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 16)),
+                      ),
                     ],
                   ),
                 ),
@@ -359,16 +365,16 @@ class _Fila extends StatelessWidget {
                   Text(titulo,
                       style: TextStyle(
                           fontWeight: FontWeight.w700,
-                          fontSize: 15,
+                          fontSize: 18,
                           color: color ?? pal.text)),
                   if (sub != null)
                     Text(sub!,
-                        style: TextStyle(color: pal.textSec, fontSize: 12.5)),
+                        style: TextStyle(color: pal.textSec, fontSize: 15.5)),
                 ],
               ),
             ),
             if (chevron)
-              Icon(Icons.chevron_right, color: pal.textMuted, size: 20),
+              Icon(AppIcons.siguiente, color: pal.textMuted, size: 20),
           ],
         ),
       ),
@@ -417,7 +423,7 @@ class _PrivacidadState extends State<_Privacidad> {
             child: Text(t,
                 style: TextStyle(
                     fontWeight: FontWeight.w600,
-                    fontSize: 15,
+                    fontSize: 18,
                     color: pal.text))),
         Switch(
             value: v,

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:movil/core/theme/app_icons.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -138,7 +139,7 @@ class _EnRutaViewState extends State<_EnRutaView> {
           return AlertDialog(
             title: const Row(
               children: [
-                Icon(Icons.assignment_late_outlined, color: AppColors.warning),
+                Icon(AppIcons.incidencia, color: AppColors.warning),
                 SizedBox(width: 8),
                 Expanded(child: Text('Falta la hoja de conformidad')),
               ],
@@ -150,7 +151,7 @@ class _EnRutaViewState extends State<_EnRutaView> {
                 const Text(
                   'No capturaste la foto de conformidad. Para finalizar el '
                   'viaje, indica el motivo por el que no se obtuvo.',
-                  style: TextStyle(fontSize: 13.5),
+                  style: TextStyle(fontSize: 16.5),
                 ),
                 const SizedBox(height: 14),
                 TextField(
@@ -178,7 +179,7 @@ class _EnRutaViewState extends State<_EnRutaView> {
               ElevatedButton.icon(
                 onPressed:
                     valido ? () => Navigator.pop(dialogCtx, texto) : null,
-                icon: const Icon(Icons.flag, size: 18),
+                icon: const Icon(AppIcons.llegada, size: 18),
                 label: const Text('Finalizar sin conformidad'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.success,
@@ -202,7 +203,7 @@ class _EnRutaViewState extends State<_EnRutaView> {
       builder: (dialogCtx) => AlertDialog(
         title: const Row(
           children: [
-            Icon(Icons.cancel_outlined, color: AppColors.error),
+            Icon(AppIcons.cancelar, color: AppColors.error),
             SizedBox(width: 8),
             Expanded(child: Text('Cancelar viaje')),
           ],
@@ -214,7 +215,7 @@ class _EnRutaViewState extends State<_EnRutaView> {
             const Text(
               'El viaje se marcará como cancelado y podrás iniciar uno nuevo. '
               'Esta acción no se puede deshacer.',
-              style: TextStyle(fontSize: 13.5),
+              style: TextStyle(fontSize: 16.5),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -338,7 +339,7 @@ class _EnRutaViewState extends State<_EnRutaView> {
                                   state.posicion!.lat, state.posicion!.lng),
                               width: 40,
                               height: 40,
-                              child: const Icon(Icons.local_shipping,
+                              child: const Icon(AppIcons.camion,
                                   color: AppColors.primary, size: 36),
                             ),
                           ]),
@@ -362,7 +363,7 @@ class _EnRutaViewState extends State<_EnRutaView> {
                     const SizedBox(height: 16),
                     const Text('Evidencias fotográficas',
                         style: TextStyle(
-                            fontWeight: FontWeight.w800, fontSize: 17)),
+                            fontWeight: FontWeight.w800, fontSize: 20)),
                     const SizedBox(height: 10),
                     _SlotFoto(
                       titulo: 'Foto de llenado',
@@ -395,7 +396,7 @@ class _EnRutaViewState extends State<_EnRutaView> {
                                 height: 22,
                                 child: CircularProgressIndicator(
                                     color: Colors.white, strokeWidth: 2.5))
-                            : const Icon(Icons.flag, size: 26),
+                            : const Icon(AppIcons.llegada, size: 26),
                         label: Text(d.tieneFotoLlenado
                             ? 'Finalizar viaje'
                             : 'Captura la foto de llenado para finalizar'),
@@ -410,7 +411,7 @@ class _EnRutaViewState extends State<_EnRutaView> {
                         onPressed: state.status == EnRutaStatus.finalizando
                             ? null
                             : () => _cancelar(context),
-                        icon: const Icon(Icons.cancel_outlined, size: 20),
+                        icon: const Icon(AppIcons.cancelar, size: 20),
                         label: const Text('Cancelar viaje'),
                         style: TextButton.styleFrom(
                           foregroundColor: AppColors.error,
@@ -427,7 +428,7 @@ class _EnRutaViewState extends State<_EnRutaView> {
                         child: const Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.check_circle, color: AppColors.success),
+                            Icon(AppIcons.ok, color: AppColors.success),
                             SizedBox(width: 8),
                             Text('Viaje finalizado',
                                 style: TextStyle(
@@ -477,11 +478,11 @@ class _InfoViaje extends StatelessWidget {
                 Text(detalle.destino ?? 'Destino',
                     style: TextStyle(
                         fontWeight: FontWeight.w800,
-                        fontSize: 16,
+                        fontSize: 19,
                         color: pal.text)),
                 const SizedBox(height: 2),
                 Text('Desde ${detalle.origen ?? '—'}',
-                    style: TextStyle(color: pal.textSec, fontSize: 13)),
+                    style: TextStyle(color: pal.textSec, fontSize: 16)),
               ],
             ),
           ),
@@ -520,7 +521,7 @@ class _SlotFoto extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(capturada ? Icons.check_circle : Icons.photo_camera, color: color, size: 30),
+          Icon(capturada ? AppIcons.ok : AppIcons.camara, color: color, size: 30),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -530,7 +531,7 @@ class _SlotFoto extends StatelessWidget {
                   children: [
                     Text(titulo,
                         style: const TextStyle(
-                            fontWeight: FontWeight.w700, fontSize: 15)),
+                            fontWeight: FontWeight.w700, fontSize: 18)),
                     if (obligatoria)
                       const Text('  *',
                           style: TextStyle(
@@ -542,7 +543,7 @@ class _SlotFoto extends StatelessWidget {
                   capturada
                       ? 'Capturada'
                       : (obligatoria ? 'Obligatoria' : 'Opcional'),
-                  style: TextStyle(color: color, fontSize: 12),
+                  style: TextStyle(color: color, fontSize: 15),
                 ),
               ],
             ),
@@ -555,7 +556,7 @@ class _SlotFoto extends StatelessWidget {
           else if (onCapturar != null)
             OutlinedButton.icon(
               onPressed: onCapturar,
-              icon: const Icon(Icons.camera_alt, size: 18),
+              icon: const Icon(AppIcons.camara, size: 18),
               label: Text(capturada ? 'Repetir' : 'Capturar'),
             ),
         ],
@@ -576,7 +577,7 @@ class _Pill extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(texto,
-          style: const TextStyle(color: Colors.white, fontSize: 12)),
+          style: const TextStyle(color: Colors.white, fontSize: 15)),
     );
   }
 }

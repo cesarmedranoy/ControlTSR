@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:movil/core/theme/app_icons.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/ui.dart';
 import '../../../core/utils/formato.dart';
@@ -9,6 +11,7 @@ import '../../../blocs/historial/historial_bloc.dart';
 import '../../widgets/tarjeta_viaje.dart';
 
 /// RF-06 — Historial de viajes con filtros. Estilo navy, claro/oscuro.
+/// Letra grande, filtros como botones claros y días separados con su fecha.
 class HistorialScreen extends StatelessWidget {
   final void Function(int viajeId)? onAbrirViaje;
   const HistorialScreen({super.key, this.onAbrirViaje});
@@ -29,9 +32,9 @@ class HistorialScreen extends StatelessWidget {
         children: [
           const NavyHeader(
             titulo: 'Historial',
-            subtitulo: 'Viajes registrados',
+            subtitulo: 'Tus viajes, del más nuevo al más antiguo',
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           BlocBuilder<HistorialBloc, HistorialState>(
             buildWhen: (a, b) => a.filtro != b.filtro,
             builder: (context, state) {
@@ -41,8 +44,13 @@ class HistorialScreen extends StatelessWidget {
                 child: Row(
                   children: _filtros.entries.map((e) {
                     final sel = state.filtro == e.key;
+                    final fg = sel
+                        ? (context.isDark
+                              ? const Color(0xFF0D1320)
+                              : Colors.white)
+                        : pal.text;
                     return Padding(
-                      padding: const EdgeInsets.only(right: 8),
+                      padding: const EdgeInsets.only(right: 10),
                       child: GestureDetector(
                         onTap: () => context.read<HistorialBloc>().add(
                           HistorialCargar(filtro: e.key),
@@ -50,27 +58,42 @@ class HistorialScreen extends StatelessWidget {
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 150),
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 9,
+                            horizontal: 18,
+                            vertical: 12,
                           ),
                           decoration: BoxDecoration(
                             color: sel ? pal.brand : pal.card,
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(30),
                             border: Border.all(
                               color: sel ? pal.brand : pal.border,
+                              width: 1.5,
                             ),
+                            boxShadow: sel
+                                ? [
+                                    BoxShadow(
+                                      color: pal.brand.withValues(alpha: 0.25),
+                                      blurRadius: 12,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ]
+                                : null,
                           ),
-                          child: Text(
-                            e.value,
-                            style: TextStyle(
-                              color: sel
-                                  ? (context.isDark
-                                        ? const Color(0xFF0D1320)
-                                        : Colors.white)
-                                  : pal.text,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 13,
-                            ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (sel) ...[
+                                Icon(AppIcons.ok, size: 20, color: fg),
+                                const SizedBox(width: 6),
+                              ],
+                              Text(
+                                e.value,
+                                style: TextStyle(
+                                  color: fg,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 17,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -80,7 +103,7 @@ class HistorialScreen extends StatelessWidget {
               );
             },
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Expanded(
             child: BlocBuilder<HistorialBloc, HistorialState>(
               builder: (context, state) {
@@ -89,21 +112,19 @@ class HistorialScreen extends StatelessWidget {
                   return const Center(child: CircularProgressIndicator());
                 }
                 if (state.status == HistorialStatus.error) {
-                  return Center(child: Text(state.error ?? 'Error'));
+                  return _Mensaje(
+                    icon: AppIcons.sinConexion,
+                    color: AppColors.error,
+                    titulo: 'No se pudo cargar',
+                    texto: state.error ?? 'Error',
+                  );
                 }
                 if (state.viajes.isEmpty) {
-                  return Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.inbox, size: 48, color: pal.textMuted),
-                        const SizedBox(height: 8),
-                        Text(
-                          'No hay viajes en este periodo.',
-                          style: TextStyle(color: pal.textSec),
-                        ),
-                      ],
-                    ),
+                  return const _Mensaje(
+                    icon: AppIcons.vacio,
+                    color: AppColors.primary,
+                    titulo: 'Sin viajes',
+                    texto: 'No hay viajes en este periodo.\nPrueba con otro filtro.',
                   );
                 }
                 // Encabezado por día ("Hoy", "Ayer", "3 nov") y sus viajes debajo.
@@ -121,7 +142,7 @@ class HistorialScreen extends StatelessWidget {
                     HistorialCargar(filtro: state.filtro),
                   ),
                   child: ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 150),
                     itemCount: filas.length,
                     itemBuilder: (_, i) {
                       final f = filas[i];
@@ -131,32 +152,45 @@ class HistorialScreen extends StatelessWidget {
                             .length;
                         return Padding(
                           padding: EdgeInsets.fromLTRB(
-                            4,
-                            i == 0 ? 4 : 12,
-                            4,
-                            8,
+                            2,
+                            i == 0 ? 8 : 18,
+                            2,
+                            10,
                           ),
                           child: Row(
                             children: [
-                              Text(
-                                fechaAmigable(f).toUpperCase(),
-                                style: TextStyle(
-                                  color: pal.textSec,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.5,
-                                ),
+                              Icon(
+                                AppIcons.calendario,
+                                size: 22,
+                                color: pal.brand,
                               ),
                               const SizedBox(width: 8),
                               Expanded(
-                                child: Divider(color: pal.border, height: 1),
+                                child: Text(
+                                  fechaAmigable(f),
+                                  style: TextStyle(
+                                    color: pal.brand,
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
                               ),
-                              const SizedBox(width: 8),
-                              Text(
-                                '$n ${n == 1 ? 'viaje' : 'viajes'}',
-                                style: TextStyle(
-                                  color: pal.textMuted,
-                                  fontSize: 11.5,
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: pal.brand.withValues(alpha: 0.10),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  '$n ${n == 1 ? 'viaje' : 'viajes'}',
+                                  style: TextStyle(
+                                    color: pal.brand,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
                             ],
@@ -165,7 +199,7 @@ class HistorialScreen extends StatelessWidget {
                       }
                       final v = f as Viaje;
                       return Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.only(bottom: 12),
                         child: TarjetaViaje(
                           viaje: v,
                           mostrarFotos: true,
@@ -181,6 +215,51 @@ class HistorialScreen extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Mensaje grande y centrado (lista vacía o error).
+class _Mensaje extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String titulo;
+  final String texto;
+  const _Mensaje({
+    required this.icon,
+    required this.color,
+    required this.titulo,
+    required this.texto,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = context.pal;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(32, 0, 32, 100),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconoTile(icon, color: color, size: 88),
+            const SizedBox(height: 16),
+            Text(
+              titulo,
+              style: TextStyle(
+                color: pal.text,
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              texto,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: pal.textSec, fontSize: 17, height: 1.4),
+            ),
+          ],
+        ),
       ),
     );
   }

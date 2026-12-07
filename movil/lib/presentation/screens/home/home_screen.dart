@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:movil/core/theme/app_icons.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -60,7 +61,7 @@ class HomeScreen extends StatelessWidget {
                   onRefresh: () async =>
                       context.read<HomeBloc>().add(const HomeCargar()),
                   child: ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 150),
                     children: [
                       _UnidadCard(d: d),
                       const SizedBox(height: 14),
@@ -76,26 +77,15 @@ class HomeScreen extends StatelessWidget {
                             ? 'Termina tu viaje en curso primero'
                             : 'Iniciar Nuevo Viaje',
                         icon: enCurso != null
-                            ? Icons.lock_outline
-                            : Icons.play_arrow,
+                            ? AppIcons.candado
+                            : AppIcons.iniciar,
                         color: AppColors.accent,
                         onTap: enCurso != null ? null : onNuevoViaje,
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 16),
                       _ResumenDia(stats: d.stats),
                       const SizedBox(height: 22),
-                      Padding(
-                        padding: const EdgeInsets.only(left: 4, bottom: 4),
-                        child: Text(
-                          'Viajes recientes',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 17,
-                            color: pal.text,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
+                      const SectionLabel('Viajes recientes'),
                       if (d.recientes.isEmpty)
                         const _Vacio()
                       else
@@ -145,7 +135,7 @@ class _Avatar extends StatelessWidget {
         style: const TextStyle(
           color: Colors.white,
           fontWeight: FontWeight.w700,
-          fontSize: 15,
+          fontSize: 18,
         ),
       ),
     );
@@ -162,61 +152,36 @@ class _UnidadCard extends StatelessWidget {
     return AppCard(
       child: Row(
         children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: pal.brand.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(Icons.local_shipping, color: pal.brand),
-          ),
+          const IconoTile(AppIcons.camion, color: AppColors.primary, size: 56),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'UNIDAD ASIGNADA',
+                  'Tu cisterna',
                   style: TextStyle(
-                    color: pal.textMuted,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.5,
+                    color: pal.textSec,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(height: 2),
                 Text(
                   '${d.placa} · Ítem ${d.item}',
                   style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 21,
+                    fontWeight: FontWeight.w800,
                     color: pal.text,
                   ),
                 ),
+                const SizedBox(height: 6),
+                EtiquetaEstado(
+                  texto: op ? 'Operativa' : 'En mantenimiento',
+                  color: op ? AppColors.success : AppColors.warning,
+                  icon: op ? AppIcons.ok : AppIcons.mantenimiento,
+                ),
               ],
             ),
-          ),
-          Row(
-            children: [
-              Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: op ? AppColors.success : AppColors.warning,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 5),
-              Text(
-                op ? 'En línea' : 'Mant.',
-                style: TextStyle(
-                  color: op ? AppColors.success : AppColors.warning,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 12,
-                ),
-              ),
-            ],
           ),
         ],
       ),
@@ -233,79 +198,47 @@ class _ResumenDia extends StatelessWidget {
     final pal = context.pal;
     final hoy = stats.totalHoy;
     final lleno = hoy >= _limiteViajesDiario;
-    final color = lleno ? AppColors.warning : AppColors.accent;
+    final color = lleno ? AppColors.warning : AppColors.primary;
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Text(
-                'Tu día',
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 15,
-                  color: pal.text,
-                ),
-              ),
-              const Spacer(),
-              Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(
-                      text: '$hoy',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        color: pal.text,
-                        fontSize: 15,
-                      ),
-                    ),
-                    TextSpan(
-                      text: ' de $_limiteViajesDiario viajes',
-                      style: TextStyle(color: pal.textSec, fontSize: 13),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          CardTitulo(
+            icon: AppIcons.hoy,
+            color: AppColors.primary,
+            titulo: 'Tu día',
+            ayuda: '$hoy de $_limiteViajesDiario viajes realizados hoy',
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
           ClipRRect(
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(8),
             child: LinearProgressIndicator(
               value: (hoy / _limiteViajesDiario).clamp(0, 1).toDouble(),
-              minHeight: 8,
+              minHeight: 12,
               color: color,
-              backgroundColor: pal.border,
+              backgroundColor: pal.field,
             ),
           ),
           if (lleno) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             const Text(
               'Llegaste al límite de viajes de hoy.',
               style: TextStyle(
                 color: AppColors.warning,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ],
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           Row(
             children: [
-              _MiniStat('${stats.totalHoy}', 'Hoy', Icons.today, pal.brand),
-              _MiniStat(
-                '${stats.completadosTotal}',
-                'Completados',
-                Icons.check_circle,
-                AppColors.success,
-              ),
-              _MiniStat(
-                '${stats.fotosTotal}',
-                'Fotos',
-                Icons.photo_camera,
-                AppColors.accent,
-              ),
+              _MiniStat('${stats.totalHoy}', 'Hoy', AppIcons.camion,
+                  AppColors.primary),
+              _MiniStat('${stats.completadosTotal}', 'Completados',
+                  AppIcons.ok, AppColors.success),
+              _MiniStat('${stats.fotosTotal}', 'Fotos', AppIcons.camara,
+                  AppColors.accent),
             ],
           ),
         ],
@@ -322,42 +255,44 @@ class _MiniStat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pal = context.pal;
+    // Vertical: ícono de color, número grande y etiqueta completa.
     return Expanded(
-      child: Row(
-        children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 4),
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
+        decoration: BoxDecoration(
+          color: pal.field,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: pal.border),
+        ),
+        child: Column(
+          children: [
+            IconoTile(icon, color: color, size: 40),
+            const SizedBox(height: 8),
+            Text(
+              valor,
+              style: TextStyle(
+                fontSize: 27,
+                fontWeight: FontWeight.w800,
+                color: pal.text,
+                height: 1.1,
+              ),
             ),
-            child: Icon(icon, color: color, size: 18),
-          ),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  valor,
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                    color: pal.text,
-                    height: 1.1,
-                  ),
+            const SizedBox(height: 2),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: pal.textSec,
                 ),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11, color: pal.textSec),
-                ),
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -372,17 +307,10 @@ class _BannerEnCurso extends StatelessWidget {
     final pal = context.pal;
     return AppCard(
       onTap: onTap,
+      acento: AppColors.accent,
       child: Row(
         children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: AppColors.accent.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(11),
-            ),
-            child: const Icon(Icons.navigation, color: AppColors.accent),
-          ),
+          const IconoTile(AppIcons.navegar, color: AppColors.accent, size: 52),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -392,18 +320,18 @@ class _BannerEnCurso extends StatelessWidget {
                   'Viaje #${viaje.numeroViaje} en curso',
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    fontSize: 15,
+                    fontSize: 18,
                     color: pal.text,
                   ),
                 ),
                 Text(
                   'Toca para continuar y capturar las fotos',
-                  style: TextStyle(color: pal.textSec, fontSize: 12.5),
+                  style: TextStyle(color: pal.textSec, fontSize: 15.5),
                 ),
               ],
             ),
           ),
-          Icon(Icons.chevron_right, color: pal.textMuted),
+          Icon(AppIcons.siguiente, color: pal.textMuted),
         ],
       ),
     );
@@ -419,11 +347,12 @@ class _Vacio extends StatelessWidget {
       padding: const EdgeInsets.all(28),
       child: Column(
         children: [
-          Icon(Icons.inbox, size: 44, color: pal.textMuted),
-          const SizedBox(height: 8),
+          const IconoTile(AppIcons.vacio, color: AppColors.primary, size: 72),
+          const SizedBox(height: 12),
           Text(
             'Aún no hay viajes registrados.',
-            style: TextStyle(color: pal.textSec),
+            textAlign: TextAlign.center,
+            style: TextStyle(color: pal.textSec, fontSize: 17),
           ),
         ],
       ),
@@ -443,13 +372,13 @@ class _Error extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.cloud_off, size: 52, color: context.pal.textMuted),
+            Icon(AppIcons.sinConexion, size: 52, color: context.pal.textMuted),
             const SizedBox(height: 14),
             Text(mensaje, textAlign: TextAlign.center),
             const SizedBox(height: 18),
             ElevatedButton.icon(
               onPressed: onRetry,
-              icon: const Icon(Icons.refresh),
+              icon: const Icon(AppIcons.recargar),
               label: const Text('Reintentar'),
             ),
           ],

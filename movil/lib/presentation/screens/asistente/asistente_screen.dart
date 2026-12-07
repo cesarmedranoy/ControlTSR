@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:movil/core/theme/app_icons.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
@@ -109,9 +110,9 @@ class _AsistenteScreenState extends State<AsistenteScreen> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Gotita', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                const Text('Gotita', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
                 Text(_cargando ? 'Pensando…' : 'Te ayudo a usar la app',
-                    style: const TextStyle(fontSize: 11.5, color: Colors.white70)),
+                    style: const TextStyle(fontSize: 14.5, color: Colors.white70)),
               ],
             ),
           ],
@@ -138,7 +139,7 @@ class _AsistenteScreenState extends State<AsistenteScreen> {
                     const SizedBox(height: 10),
                     Text('¡Hola${nombre.isEmpty ? '' : ', $nombre'}! Soy Gotita',
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: pal.text)),
+                        style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: pal.text)),
                     const SizedBox(height: 6),
                     Text('Pregúntame cómo usar la app: tus viajes, las fotos, el GPS o qué hacer si algo falla.',
                         textAlign: TextAlign.center, style: TextStyle(color: pal.textSec, height: 1.35)),
@@ -160,9 +161,9 @@ class _AsistenteScreenState extends State<AsistenteScreen> {
                               ),
                               child: Row(
                                 children: [
-                                  Icon(Icons.chat_bubble_outline, size: 18, color: AppColors.primary),
+                                  Icon(AppIcons.chat, size: 18, color: AppColors.primary),
                                   const SizedBox(width: 10),
-                                  Expanded(child: Text(s, style: TextStyle(color: pal.text, fontSize: 14))),
+                                  Expanded(child: Text(s, style: TextStyle(color: pal.text, fontSize: 17))),
                                 ],
                               ),
                             ),
@@ -181,7 +182,7 @@ class _AsistenteScreenState extends State<AsistenteScreen> {
                           const SizedBox(width: 6),
                           Padding(
                             padding: const EdgeInsets.only(bottom: 22),
-                            child: Text('Pensando…', style: TextStyle(color: pal.textMuted, fontSize: 13)),
+                            child: Text('Pensando…', style: TextStyle(color: pal.textMuted, fontSize: 16)),
                           ),
                         ],
                       ),
@@ -216,7 +217,7 @@ class _AsistenteScreenState extends State<AsistenteScreen> {
                   IconButton.filled(
                     onPressed: _cargando ? null : () => _enviar(_texto.text),
                     style: IconButton.styleFrom(backgroundColor: AppColors.navy, minimumSize: const Size(48, 48)),
-                    icon: const Icon(Icons.send_rounded, color: Colors.white),
+                    icon: const Icon(AppIcons.enviar, color: Colors.white),
                   ),
                 ],
               ),
@@ -250,7 +251,7 @@ class _Burbuja extends StatelessWidget {
               bottomRight: Radius.circular(4),
             ),
           ),
-          child: Text(mensaje.texto, style: const TextStyle(color: Colors.white, fontSize: 14.5, height: 1.3)),
+          child: Text(mensaje.texto, style: const TextStyle(color: Colors.white, fontSize: 17.5, height: 1.3)),
         ),
       );
     }
@@ -318,7 +319,7 @@ class _TextoFormateado extends StatelessWidget {
               TextSpan(
                 children: _enLinea(l.replaceFirst(RegExp(r'^[-*•]\s+'), '•  ').replaceFirst(RegExp(r'^#{1,4}\s+'), '')),
               ),
-              style: TextStyle(color: color, fontSize: 14.5, height: 1.35),
+              style: TextStyle(color: color, fontSize: 17.5, height: 1.35),
             ),
           ),
       ],

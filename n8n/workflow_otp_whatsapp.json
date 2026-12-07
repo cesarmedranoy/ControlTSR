@@ -18,13 +18,13 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://graph.facebook.com/v21.0/1130006456864126/messages",
+        "url": "=https://graph.facebook.com/v21.0/{{ $env.WHATSAPP_PHONE_NUMBER_ID }}/messages",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
             {
               "name": "Authorization",
-              "value": "Bearer YOUR_WHATSAPP_TOKEN"
+              "value": "=Bearer {{ $env.WHATSAPP_TOKEN }}"
             },
             {
               "name": "Content-Type",

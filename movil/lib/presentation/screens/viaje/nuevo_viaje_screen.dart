@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:movil/core/theme/app_icons.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -98,46 +99,50 @@ class _NuevoViajeScreenState extends State<NuevoViajeScreen> {
               ),
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 170),
                   children: [
                     _Campo(
-                        titulo: 'Número de Viaje',
+                        titulo: 'Número de viaje',
                         valor: '${state.numeroViaje}',
-                        ayuda:
-                            'Se genera automáticamente · se reinicia cada día'),
-                    const SizedBox(height: 12),
-                    Row(children: [
-                      Expanded(
-                          child: _Campo(
-                              titulo: 'Fecha',
-                              valor: _fmtFecha(state.fecha),
-                              icon: Icons.calendar_today_outlined)),
-                      const SizedBox(width: 12),
-                      Expanded(
-                          child: GestureDetector(
-                              onTap: registrando ? null : _elegirHora,
-                              child: _Campo(
-                                  titulo: 'Hora Inicio',
-                                  valor: hora,
-                                  icon: Icons.edit_calendar_outlined,
-                                  ayuda: _horaEditada == null
-                                      ? 'Toca para corregir'
-                                      : 'Corregida a mano'))),
-                    ]),
+                        icon: AppIcons.numero,
+                        color: AppColors.primary,
+                        ayuda: 'Se pone solo · empieza en 1 cada día'),
                     const SizedBox(height: 12),
                     _Campo(
-                        titulo: 'Origen',
+                        titulo: 'Fecha',
+                        valor: _fmtFecha(state.fecha),
+                        icon: AppIcons.calendario,
+                        color: AppColors.primary,
+                        ayuda: 'Hoy'),
+                    const SizedBox(height: 12),
+                    _Campo(
+                        titulo: 'Hora de inicio',
+                        valor: hora,
+                        icon: AppIcons.hora,
+                        color: AppColors.accent,
+                        ayuda: _horaEditada == null
+                            ? 'Si no es correcta, tócala para cambiarla'
+                            : 'Hora corregida a mano',
+                        onTap: registrando ? null : _elegirHora),
+                    const SizedBox(height: 12),
+                    _Campo(
+                        titulo: 'Origen del agua',
                         valor: state.origen,
-                        icon: Icons.radio_button_checked,
-                        iconColor: AppColors.success,
+                        icon: AppIcons.agua,
+                        color: AppColors.agua,
                         ayuda: 'Asignado según tu ítem'),
                     const SizedBox(height: 12),
                     AppCard(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const _Titulo('Destino', icon: Icons.place_outlined),
-                          const SizedBox(height: 10),
+                          const CardTitulo(
+                            icon: AppIcons.destino,
+                            color: AppColors.error,
+                            titulo: 'Destino',
+                            ayuda: '¿A dónde llevas el agua?',
+                          ),
+                          const SizedBox(height: 12),
                           _SelectorDestino(
                             abierto: _destinoAbierto,
                             seleccionado: nombreSel,
@@ -161,21 +166,23 @@ class _NuevoViajeScreenState extends State<NuevoViajeScreen> {
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: pal.brand.withValues(alpha: 0.06),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: pal.border),
+                        color: AppColors.primary.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                            color: AppColors.primary.withValues(alpha: 0.25)),
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(Icons.info_outline, size: 18, color: pal.brand),
-                          const SizedBox(width: 8),
+                          const Icon(AppIcons.info,
+                              size: 24, color: AppColors.primary),
+                          const SizedBox(width: 10),
                           Expanded(
                             child: Text(
                               'Podrás agregar fotos una vez iniciado el viaje. '
                               'Se requieren 2 fotos obligatorias para finalizar.',
                               style:
-                                  TextStyle(color: pal.textSec, fontSize: 13),
+                                  TextStyle(color: pal.textSec, fontSize: 16),
                             ),
                           ),
                         ],
@@ -183,8 +190,12 @@ class _NuevoViajeScreenState extends State<NuevoViajeScreen> {
                     ),
                     const SizedBox(height: 18),
                     PrimaryButton(
-                      texto: registrando ? 'Iniciando...' : 'Iniciar Viaje',
-                      icon: Icons.play_arrow,
+                      texto: registrando
+                          ? 'Iniciando...'
+                          : state.destinoSeleccionado == null
+                              ? 'Primero elige el destino'
+                              : 'Iniciar viaje',
+                      icon: AppIcons.iniciar,
                       color: AppColors.accent,
                       cargando: registrando,
                       onTap: state.destinoSeleccionado == null
@@ -212,65 +223,64 @@ class _NuevoViajeScreenState extends State<NuevoViajeScreen> {
   }
 }
 
-class _Titulo extends StatelessWidget {
-  final String t;
-  final IconData? icon;
-  final Color? iconColor;
-  const _Titulo(this.t, {this.icon, this.iconColor});
-  @override
-  Widget build(BuildContext context) {
-    final pal = context.pal;
-    return Row(children: [
-      if (icon != null) ...[
-        Icon(icon, size: 16, color: iconColor ?? pal.brand),
-        const SizedBox(width: 6),
-      ],
-      Text(t,
-          style: TextStyle(
-              fontWeight: FontWeight.w700, fontSize: 14, color: pal.text)),
-    ]);
-  }
-}
-
+/// Un dato del viaje: título con ícono de color y el valor en grande.
+/// Si tiene [onTap] se muestra el lápiz para indicar que se puede cambiar.
 class _Campo extends StatelessWidget {
   final String titulo;
   final String valor;
   final String? ayuda;
-  final IconData? icon;
-  final Color? iconColor;
+  final IconData icon;
+  final Color color;
+  final VoidCallback? onTap;
   const _Campo(
       {required this.titulo,
       required this.valor,
+      required this.icon,
+      required this.color,
       this.ayuda,
-      this.icon,
-      this.iconColor});
+      this.onTap});
   @override
   Widget build(BuildContext context) {
     final pal = context.pal;
     return AppCard(
+      onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _Titulo(titulo, icon: icon, iconColor: iconColor),
-          const SizedBox(height: 10),
+          CardTitulo(icon: icon, color: color, titulo: titulo, ayuda: ayuda),
+          const SizedBox(height: 12),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
             decoration: BoxDecoration(
                 color: pal.field,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: pal.border)),
-            child: Text(valor.isEmpty ? '—' : valor,
-                style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: pal.text)),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                    color: onTap != null
+                        ? color.withValues(alpha: 0.5)
+                        : pal.border,
+                    width: onTap != null ? 1.5 : 1)),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(valor.isEmpty ? '—' : valor,
+                      style: TextStyle(
+                          fontSize: 21,
+                          fontWeight: FontWeight.w700,
+                          color: pal.text)),
+                ),
+                if (onTap != null) ...[
+                  Icon(AppIcons.editar, color: color, size: 22),
+                  const SizedBox(width: 4),
+                  Text('Cambiar',
+                      style: TextStyle(
+                          color: color,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16)),
+                ],
+              ],
+            ),
           ),
-          if (ayuda != null) ...[
-            const SizedBox(height: 6),
-            Text(ayuda!,
-                style: TextStyle(color: pal.textMuted, fontSize: 11)),
-          ],
         ],
       ),
     );
@@ -301,21 +311,23 @@ class _SelectorDestino extends StatelessWidget {
         onTap: onToggle,
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
           decoration: BoxDecoration(
               color: pal.field,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(14),
               border: Border.all(
-                  color: abierto ? pal.brand : pal.border,
-                  width: abierto ? 1.5 : 1)),
+                  color: abierto || seleccionado == null
+                      ? AppColors.error.withValues(alpha: 0.55)
+                      : pal.border,
+                  width: 1.5)),
           child: Row(children: [
             Expanded(
-                child: Text(seleccionado ?? 'Seleccionar destino...',
+                child: Text(seleccionado ?? 'Toca aquí para elegir',
                     style: TextStyle(
-                        fontSize: 15,
+                        fontSize: 20,
                         color: seleccionado == null ? pal.textMuted : pal.text,
                         fontWeight: FontWeight.w600))),
-            Icon(abierto ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+            Icon(abierto ? AppIcons.arriba : AppIcons.abajo,
                 color: pal.textSec),
           ]),
         ),
@@ -327,7 +339,7 @@ class _SelectorDestino extends StatelessWidget {
           onChanged: onBuscar,
           style: TextStyle(color: pal.text),
           decoration: InputDecoration(
-            prefixIcon: Icon(Icons.search, size: 20, color: pal.textSec),
+            prefixIcon: Icon(AppIcons.buscar, size: 20, color: pal.textSec),
             hintText: 'Buscar destino...',
             isDense: true,
             filled: true,

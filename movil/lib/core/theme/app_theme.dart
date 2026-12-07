@@ -34,15 +34,15 @@ class Pal extends ThemeExtension<Pal> {
   static const light = Pal(
     bg: Color(0xFFF6F7F9),
     card: Colors.white,
-    border: Color(0xFFE9EBF0),
-    text: Color(0xFF1F2937),
-    textSec: Color(0xFF6B7280),
-    textMuted: Color(0xFF9CA3AF),
+    border: Color(0xFFE1E7F0),
+    text: Color(0xFF111827),
+    textSec: Color(0xFF374151),
+    textMuted: Color(0xFF5B6576),
     brand: AppColors.navy,
     headerA: AppColors.navy,
     headerB: AppColors.navySoft,
-    navActiveBg: Color(0x1A1B2A4A),
-    field: Color(0xFFF6F7F9),
+    navActiveBg: AppColors.navy,
+    field: Color(0xFFF3F5F9),
   );
 
   static const dark = Pal(
@@ -50,12 +50,12 @@ class Pal extends ThemeExtension<Pal> {
     card: Color(0xFF161F33),
     border: Color(0xFF273350),
     text: Color(0xFFE8ECF4),
-    textSec: Color(0xFF9AA7BE),
-    textMuted: Color(0xFF6B7794),
+    textSec: Color(0xFFC3CCDD),
+    textMuted: Color(0xFF98A4BC),
     brand: Color(0xFFAFC2E8),
     headerA: Color(0xFF15233F),
     headerB: Color(0xFF1E3056),
-    navActiveBg: Color(0x33AFC2E8),
+    navActiveBg: Color(0xFF3B6FE0),
     field: Color(0xFF0F1726),
   );
 
@@ -126,15 +126,38 @@ class AppTheme {
         brightness: brillo,
         surface: pal.card,
       ),
-      textTheme: ThemeData(brightness: brillo)
-          .textTheme
-          .apply(bodyColor: pal.text, displayColor: pal.text),
+      // englishLike2021 trae los tamaños base (sin ellos no se pueden escalar).
+      textTheme: Typography.englishLike2021
+          .merge(brillo == Brightness.dark
+              ? Typography.material2021().white
+              : Typography.material2021().black)
+          .apply(
+            bodyColor: pal.text,
+            displayColor: pal.text,
+            fontSizeFactor: 1.15, // letra más grande para usuarios adultos
+          ),
+      snackBarTheme: const SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        contentTextStyle: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+      ),
+      dialogTheme: DialogThemeData(
+        titleTextStyle: TextStyle(
+            fontSize: 22, fontWeight: FontWeight.w800, color: pal.text),
+        contentTextStyle: TextStyle(fontSize: 17, height: 1.4, color: pal.textSec),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          minimumSize: const Size(64, 48),
+        ),
+      ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.navy,
           foregroundColor: Colors.white,
-          minimumSize: const Size.fromHeight(54),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          minimumSize: const Size.fromHeight(58),
+          textStyle: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         ),

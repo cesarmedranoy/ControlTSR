@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:movil/core/theme/app_icons.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -181,18 +182,18 @@ class _ShellViewState extends State<_ShellView> {
         index: _index,
         onTap: _irA,
         items: const [
-          NavItem(icon: Icons.home_outlined, activeIcon: Icons.home, label: 'Inicio'),
+          NavItem(icon: AppIcons.inicio, activeIcon: AppIcons.inicioActivo, label: 'Inicio'),
           NavItem(
-              icon: Icons.add_road_outlined,
-              activeIcon: Icons.add_road,
+              icon: AppIcons.nuevo,
+              activeIcon: AppIcons.nuevoActivo,
               label: 'Nuevo'),
           NavItem(
-              icon: Icons.history_outlined,
-              activeIcon: Icons.history,
+              icon: AppIcons.historial,
+              activeIcon: AppIcons.historialActivo,
               label: 'Historial'),
           NavItem(
-              icon: Icons.person_outline,
-              activeIcon: Icons.person,
+              icon: AppIcons.perfil,
+              activeIcon: AppIcons.perfilActivo,
               label: 'Perfil'),
         ],
       ),
@@ -218,18 +219,18 @@ class _AvisoViajeEnCurso extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 14),
             child: Row(
               children: [
-                const Icon(Icons.local_shipping, color: Colors.white, size: 18),
+                const Icon(AppIcons.camion, color: Colors.white, size: 18),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'Viaje #${viaje.numeroViaje} en curso${viaje.destino != null ? ' · ${viaje.destino}' : ''}',
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13),
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16),
                   ),
                 ),
                 const Text('Continuar',
-                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 12)),
-                const Icon(Icons.chevron_right, color: Colors.white, size: 18),
+                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 15)),
+                const Icon(AppIcons.siguiente, color: Colors.white, size: 18),
               ],
             ),
           ),
@@ -295,7 +296,7 @@ class _IndicadorConexion extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(offline ? Icons.cloud_off : Icons.sync,
+                  Icon(offline ? AppIcons.sinConexion : AppIcons.sincronizar,
                       color: Colors.white, size: 16),
                   const SizedBox(width: 8),
                   Flexible(
@@ -303,7 +304,7 @@ class _IndicadorConexion extends StatelessWidget {
                         style: const TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.w600,
-                            fontSize: 12)),
+                            fontSize: 15)),
                   ),
                   if (puedeVaciar) ...[
                     const SizedBox(width: 10),
@@ -320,7 +321,7 @@ class _IndicadorConexion extends StatelessWidget {
                             style: TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w700,
-                                fontSize: 11)),
+                                fontSize: 14)),
                       ),
                     ),
                   ],

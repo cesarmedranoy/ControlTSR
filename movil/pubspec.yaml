@@ -53,11 +53,13 @@ dependencies:
   http: ^1.2.2
   intl: ^0.20.2
 
-  # Cloudflare Turnstile (anti-bots) dentro de un WebView en Android/iOS
+  # Cloudflare Turnstile (anti-bots): WebView en Android/iOS, directo en web
   webview_flutter: ^4.10.0
+  web: ^1.1.1
 
   # Persistencia de la sesión (token JWT)
   shared_preferences: ^2.3.2
+  phosphor_flutter: ^2.1.0
 
 dev_dependencies:
   flutter_test:
